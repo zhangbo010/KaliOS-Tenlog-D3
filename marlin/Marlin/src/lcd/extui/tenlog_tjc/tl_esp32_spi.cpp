@@ -264,7 +264,6 @@ void tl_esp32_init() {
 static uint8_t parse_rx_code() {
   if (spi_rx[0] == 0xFF && spi_rx[1] == 0xFF) {
     uint8_t code = spi_rx[2];
-    if (code == 0x0A) return code;
     uint32_t sum = 0;
     for (uint16_t i = 0; i < WIFI_BUFFER_SIZE - 1; i++) sum += spi_rx[i];
     if ((uint8_t)(sum & 0xFF) == spi_rx[WIFI_BUFFER_SIZE - 1]) return code;
@@ -460,10 +459,16 @@ static void handle_rx_packet() {
       if (file_writing) {
         card.closefile();
         delay(100);
-        if (is_ota_firmware && ota_bytes_written >= 32768) {
-          tjc_send("printing.tFile.txt=\"OTA OK, Rebooting...\"");
-          delay(250);
-          NVIC_SystemReset();
+        if (is_ota_firmware) {
+          if (ota_total_size >= 32768 && ota_bytes_written == ota_total_size) {
+            tjc_send("printing.tFile.txt=\"OTA OK, Rebooting...\"");
+            delay(250);
+            NVIC_SystemReset();
+          } else {
+            // Incomplete/corrupted OTA transfer -> delete partial file, DO NOT reboot!
+            card.removeFile("firmware.bin");
+            wifi_queue_reply("OTA ERR: size mismatch, aborted safely");
+          }
         }
         card.cdup();
       }
@@ -533,6 +538,9 @@ void tl_esp32_idle() {
   if (!wifi_inited) return;
 
   if (file_uploading) {
+    const millis_t now = millis();
+    if (now - last_wifi_ms < 5) return;
+    last_wifi_ms = now;
     wifi_tx_frame(0x0C);
     return;
   }

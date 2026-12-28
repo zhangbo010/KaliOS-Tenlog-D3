@@ -197,7 +197,7 @@ static void prepare_next_tx() {
     memcpy(&ret[4], spi_chunk_buf, spi_chunk_len);
     finalize_tx_frame(0x0A);
     spi_chunk_ready = false;
-  } else if (spi_upload_end_pending) {
+  } else if (spi_upload_end_pending || (!spi_uploading_now && !spi_upload_start && !spi_chunk_ready && dbg_last_code == 0x0C)) {
     spi_upload_end_pending = false;
     finalize_tx_frame(0x0B);
   } else if (!spi_uploading_now && (has_pending_gcode || gq_cnt > 0)) {
@@ -386,11 +386,17 @@ static void spi_slave_task(void *arg) {
           }
         }
       }
-      if (!frame_ok) {
+      static uint8_t consec_bad = 0;
+      if (frame_ok) {
+        consec_bad = 0;
+      } else {
         dbg_rx_bad++;
-        spi_slave_free(host);
-        vTaskDelay(pdMS_TO_TICKS(5));
-        init_spi_bus(dbg_bus_idx);
+        if (++consec_bad >= 30) {
+          consec_bad = 0;
+          spi_slave_free(host);
+          vTaskDelay(pdMS_TO_TICKS(5));
+          init_spi_bus(dbg_bus_idx);
+        }
       }
     }
   }
