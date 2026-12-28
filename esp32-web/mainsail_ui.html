@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>KaliOS · Tenlog D3</title>
+<style>
+:root{
+  --bg:#111317;--panel:#191C22;--ctrl:#232830;--ctrl-h:#2B313C;
+  --line:#2E343E;--txt:#F3F5F8;--sub:#8A93A2;--muted:#5E6775;
+  --accent:#2E86DE;--accent-h:#3B94EC;--danger:#D94141;--danger-h:#E55353;
+  --ok:#3BA55D;--t0:#E06C4F;--t1:#4EA1F3;--bed:#D9A441;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--txt);font:13px/1.45 var(--sans);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--ctrl);border-radius:4px;padding:6px 10px;transition:background .12s,border-color .12s}
+button:hover{background:var(--ctrl-h);border-color:#3D4553}
+button:active{transform:translateY(0.5px)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:500}
+button.primary:hover{background:var(--accent-h);border-color:var(--accent-h)}
+button.danger{background:var(--danger);border-color:var(--danger);color:#fff;font-weight:600}
+button.danger:hover{background:var(--danger-h);border-color:var(--danger-h)}
+button.active{background:var(--accent);border-color:var(--accent);color:#fff}
+input[type=number],input[type=text],input[type=password],select{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:5px 8px;color:var(--txt);font-family:var(--mono);outline:none}
+input:focus,select:focus{border-color:var(--accent)}
+
+.app{display:grid;grid-template-columns:188px 1fr;grid-template-rows:48px 1fr;height:100vh;height:100dvh}
+.topbar{grid-column:1/-1;background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 16px;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:.3px}
+.brand-sub{color:var(--sub);font-weight:400;font-size:12px;padding-left:10px;border-left:1px solid var(--line)}
+.top-right{display:flex;align-items:center;gap:10px}
+.conn{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sub);font-family:var(--mono)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.dot.on{background:var(--ok)}
+.dot.err{background:var(--danger)}
+
+.rail{background:var(--panel);border-right:1px solid var(--line);padding:10px 8px;display:flex;flex-direction:column;gap:4px}
+.nav-btn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:1px solid transparent;padding:8px 10px;color:var(--sub);border-radius:4px}
+.nav-btn:hover{background:var(--ctrl);color:var(--txt);border-color:transparent}
+.nav-btn.cur{background:var(--ctrl);color:var(--txt);border-color:var(--line)}
+.nav-btn svg{width:16px;height:16px;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.rail-foot{margin-top:auto;padding:10px 8px 4px;border-top:1px solid var(--line);font-size:11px;color:var(--muted);font-family:var(--mono);line-height:1.6}
+
+.main{overflow:auto;padding:14px}
+.view{display:none}
+.view.show{display:block}
+.grid2{display:grid;grid-template-columns:1.05fr 1fr;gap:14px;align-items:start}
+.col{display:flex;flex-direction:column;gap:14px}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.card-h{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line);font-weight:600;font-size:13px;gap:8px}
+.card-h-left{display:flex;align-items:center;gap:8px}
+.card-h svg{width:15px;height:15px;stroke:var(--sub);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.card-b{padding:12px 14px}
+
+/* Job bar */
+.job-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.job-name{font-family:var(--mono);font-size:13px;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.job-pct{font-family:var(--mono);font-size:15px;font-weight:600;color:var(--txt)}
+.pbar{height:6px;background:var(--bg);border:1px solid var(--line);border-radius:3px;overflow:hidden}
+.pbar>i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+.job-acts{display:flex;gap:6px;margin-top:10px}
+
+/* Coordinates & Jog */
+.coords{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.coord{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:7px 10px;display:flex;justify-content:space-between;align-items:baseline}
+.coord span{color:var(--sub);font-size:11px;font-weight:600}
+.coord b{font-family:var(--mono);font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.jog-wrap{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}
+.jog-xy{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.jog-z{display:grid;grid-template-rows:repeat(3,1fr);gap:6px;width:72px}
+.jog-xy button,.jog-z button{height:36px;font-family:var(--mono);font-size:12px;font-weight:500}
+.seg{display:flex;gap:4px;margin-top:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.seg-grp{display:flex;gap:4px;flex-wrap:wrap}
+.seg-grp button{padding:4px 9px;font-size:12px;font-family:var(--mono)}
+
+/* Thermals */
+table.tbl{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+table.tbl th{text-align:left;font-size:11px;font-weight:500;color:var(--sub);padding:0 6px 8px;border-bottom:1px solid var(--line)}
+table.tbl td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.tbl tr:last-child td{border-bottom:none}
+.swatch{display:inline-block;width:3px;height:14px;border-radius:1px;vertical-align:middle;margin-right:8px}
+.t-val{font-family:var(--mono);font-size:15px;font-weight:600}
+.t-in{width:68px;text-align:right}
+.chart-box{margin-top:10px;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:6px}
+canvas#tchart{width:100%;height:132px;display:block}
+.presets{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+
+/* Steps & Config forms */
+.esteps{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.estep-box{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:10px}
+.estep-lbl{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);margin-bottom:6px}
+.estep-lbl b{color:var(--txt);font-family:var(--mono)}
+.estep-row{display:flex;gap:6px}
+.estep-row input{flex:1;min-width:0}
+
+.cfg-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.fld{display:flex;flex-direction:column;gap:4px}
+.fld label{font-size:11px;color:var(--sub)}
+.fld input,.fld select{width:100%}
+.cfg-foot{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);flex-wrap:wrap}
+
+/* Upload dropzone */
+.drop{border:1px dashed #3D4553;background:var(--bg);border-radius:6px;padding:18px;text-align:center;transition:border-color .15s}
+.drop.over{border-color:var(--accent)}
+.drop-sub{color:var(--sub);font-size:12px;margin:6px 0 12px}
+.up-acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+
+/* Console */
+.log{background:var(--bg);border:1px solid var(--line);border-radius:4px;height:150px;overflow:auto;padding:8px 10px;font:12px/1.55 var(--mono);color:var(--sub);white-space:pre-wrap}
+.log-in{display:flex;gap:6px;margin-top:8px}
+.log-in input{flex:1}
+
+/* OTA */
+.ota-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ota-box{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.ota-title{font-weight:600;font-size:13px}
+.ota-desc{font-size:12px;color:var(--sub)}
+.ota-msg{font:12px var(--mono);color:var(--sub);min-height:16px}
+
+.sl-row{display:flex;align-items:center;gap:10px;margin-top:8px}
+.sl-row label{width:64px;color:var(--sub);font-size:12px}
+.sl-row input[type=range]{flex:1;accent-color:var(--accent)}
+.sl-row span{width:42px;text-align:right;font-family:var(--mono);font-size:12px}
+
+/* Offline Built-in 3D Slicer */
+#v-slice.show{height:100%;display:flex;flex-direction:column}
+.slc-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;align-items:stretch;flex:1;min-height:0}
+.slc-vp{display:flex;flex-direction:column;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px;min-height:0;min-width:0;height:100%}
+.slc-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex-shrink:0}
+.slc-canvas-wrap{position:relative;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#111317;flex:1 1 auto;min-height:280px}
+.slc-canvas-wrap.over{border-color:var(--accent);box-shadow:0 0 0 2px rgba(78,161,243,.25)}
+#slicerCanvas{width:100%;height:100%;display:block;cursor:grab}
+#slicerCanvas:active{cursor:grabbing}
+.slc-hint{position:absolute;left:10px;bottom:8px;font:11px var(--mono);color:rgba(200,210,225,.65);pointer-events:none}
+.slc-scrub{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.slc-scrub input[type=range]{flex:1;accent-color:var(--accent)}
+.slc-scrub span{font:11px var(--mono);color:var(--sub);min-width:74px;text-align:right}
+.slc-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;flex-shrink:0}
+.slc-stat{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:6px 8px;font-size:11px;color:var(--sub)}
+.slc-stat b{display:block;font:600 12px var(--mono);color:var(--txt);margin-top:2px}
+.slc-panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:0;overflow-y:auto}
+.slc-f2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.slc-chk{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--sub);cursor:pointer}
+.slc-acts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.slc-leg{display:flex;gap:10px;font-size:11px;color:var(--sub);flex-wrap:wrap}
+.slc-leg i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:4px;vertical-align:middle}
+
+@media(max-width:900px){
+  #v-slice.show{height:auto;display:block}
+  .slc-grid{grid-template-columns:1fr;flex:none}
+  .slc-vp{height:auto}
+  .slc-canvas-wrap{flex:none;height:clamp(260px,52vh,560px);min-height:240px}
+  .slc-panel{overflow-y:visible}
+  .slc-stats{grid-template-columns:1fr 1fr}
+  .app{grid-template-columns:1fr;grid-template-rows:48px auto 1fr}
+  .rail{flex-direction:row;overflow:auto;border-right:none;border-bottom:1px solid var(--line);padding:6px 8px}
+  .rail-foot{display:none}
+  .nav-btn{width:auto;white-space:nowrap}
+  .grid2,.esteps,.ota-grid,.cfg-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+        <circle cx="12" cy="12" r="9.5" stroke="#F3F5F8" stroke-width="2.2"/>
+        <path d="M9 7.5v9M9 12l5.2-4.5M10.8 10.6L15 16.5" stroke="#F3F5F8" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="20.2" cy="12" r="1.8" fill="#D9A441"/>
+      </svg>
+      <span>KaliOS</span>
+      <span class="brand-sub">TENLOG D3 IDEX · MARLIN 2.1.3</span>
+    </div>
+    <div class="top-right">
+      <div class="conn"><i id="cDot" class="dot"></i><span id="cTxt">连接中</span></div>
+      <button class="danger" onclick="sendG('M112')">急停</button>
+    </div>
+  </header>
+
+  <nav class="rail">
+    <button class="nav-btn cur" data-v="dash" onclick="tab(this)">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="5" rx="1"/><rect x="13" y="10" width="8" height="11" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/></svg>
+      仪表盘
+    </button>
+    <button class="nav-btn" data-v="files" onclick="tab(this);loadFiles()">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+      上传打印
+    </button>
+    <button class="nav-btn" data-v="slice" onclick="tab(this);initSlicer()">
+      <svg viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></svg>
+      在线切片
+    </button>
+    <button class="nav-btn" data-v="cfg" onclick="tab(this);syncAllCfg(false)">
+      <svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+      机器配置
+    </button>
+    <button class="nav-btn" data-v="term" onclick="tab(this)">
+      <svg viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+      终端
+    </button>
+    <button class="nav-btn" data-v="ota" onclick="tab(this)">
+      <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      无线更新
+    </button>
+    <div class="rail-foot">
+      SPI: VSPI<br/>
+      SD: <span id="sdSt">未挂载</span><br/>
+      状态: <span id="prSt">空闲</span>
+    </div>
+  </nav>
+
+  <main class="main">
+    <!-- 1. Dashboard -->
+    <section id="v-dash" class="view show">
+      <div class="grid2">
+        <div class="col">
+          <!-- Active Print Job Card -->
+          <div class="card">
+            <div class="card-h">
+              <div class="card-h-left">
+                <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                打印任务
+              </div>
+              <button onclick="document.querySelector('[data-v=files]').click()">上传 G-code</button>
+            </div>
+            <div class="card-b">
+              <div class="job-row">
+                <span id="jobName" class="job-name">当前无打印任务</span>
+                <span id="jobPct" class="job-pct">0%</span>
+              </div>
+              <div class="pbar"><i id="jobBar"></i></div>
+              <div class="job-acts">
+                <button onclick="sendG('M25')">暂停</button>
+                <button class="primary" onclick="sendG('M24')">继续</button>
+                <button class="danger" onclick="if(confirm('确定停止当前打印？'))sendG('M524\nM25\nM26')">停止</button>
+              </div>
+              <div class="seg" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">
+                <span style="color:var(--sub);font-size:12px">Z 实时微调 (M290)</span>
+                <div class="seg-grp">
+                  <button onclick="sendG('M290 Z-0.05')">-0.05</button>
+                  <button onclick="sendG('M290 Z-0.02')">-0.02</button>
+                  <button onclick="sendG('M290 Z0.02')">+0.02</button>
+                  <button onclick="sendG('M290 Z0.05')">+0.05</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Motion -->
+          <div class="card">
+            <div class="card-h">
+              <div class="card-h-left">
+                <svg viewBox="0 0 24 24"><polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
+                运动控制
+              </div>
+              <div class="seg-grp">
+                <button id="btnT0" class="active" onclick="sendG('T0 S1')">E0</button>
+                <button id="btnT1" onclick="sendG('T1 S1')">E1</button>
+                <button onclick="sendG('M84')">释放电机</button>
+              </div>
+            </div>
+            <div class="card-b">
+              <div class="coords">
+                <div class="coord"><span>X</span><b id="cX">0.0</b></div>
+                <div class="coord"><span>Y</span><b id="cY">0.0</b></div>
+                <div class="coord"><span>Z</span><b id="cZ">0.0</b></div>
+              </div>
+              <div class="jog-wrap">
+                <div class="jog-xy">
+                  <button onclick="sendG('G28 X')">归零 X</button>
+                  <button onclick="jog('Y',1)">Y+</button>
+                  <button onclick="sendG('G28 Y')">归零 Y</button>
+                  <button onclick="jog('X',-1)">X-</button>
+                  <button class="primary" onclick="sendG('G28')">全归零</button>
+                  <button onclick="jog('X',1)">X+</button>
+                  <button onclick="sendG('G28 Z')">归零 Z</button>
+                  <button onclick="jog('Y',-1)">Y-</button>
+                  <button onclick="sendG('M605 S1')">IDEX</button>
+                </div>
+                <div class="jog-z">
+                  <button onclick="jog('Z',1)">Z+</button>
+                  <button onclick="sendG('G28 Z')">Z0</button>
+                  <button onclick="jog('Z',-1)">Z-</button>
+                </div>
+              </div>
+              <div class="seg">
+                <span style="color:var(--sub);font-size:12px">步距 mm</span>
+                <div class="seg-grp" id="stepGrp">
+                  <button onclick="setStep(0.1,this)">0.1</button>
+                  <button onclick="setStep(1,this)">1</button>
+                  <button class="active" onclick="setStep(10,this)">10</button>
+                  <button onclick="setStep(50,this)">50</button>
+                </div>
+              </div>
+              <div class="sl-row">
+                <label>散热风扇</label>
+                <input id="fanR" type="range" min="0" max="100" value="0" onchange="setFan(this.value)"/>
+                <span id="fanV">0%</span>
+              </div>
+              <div class="sl-row">
+                <label>打印速率</label>
+                <input id="spdR" type="range" min="20" max="200" value="100" onchange="sendG('M220 S'+this.value)"/>
+                <span id="spdV">100%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Extruder Control & Firmware Retraction -->
+          <div class="card">
+            <div class="card-h">
+              <div class="card-h-left">挤出机控制与固件回抽</div>
+              <div class="seg-grp">
+                <button onclick="sendG('G10')">固件回抽 G10</button>
+                <button onclick="sendG('G11')">固件恢复 G11</button>
+              </div>
+            </div>
+            <div class="card-b">
+              <div class="cfg-grid" style="grid-template-columns:1fr 1fr">
+                <div class="fld"><label>挤出长度 (mm)</label><input id="extLen" type="number" step="1" min="1" max="200" value="10"/></div>
+                <div class="fld"><label>挤出速度 (mm/s)</label><input id="extSpd" type="number" step="1" min="1" max="30" value="5"/></div>
+              </div>
+              <div class="seg" style="margin-top:8px">
+                <div class="seg-grp">
+                  <button onclick="$('extLen').value=5">5mm</button>
+                  <button onclick="$('extLen').value=10">10mm</button>
+                  <button onclick="$('extLen').value=25">25mm</button>
+                  <button onclick="$('extLen').value=50">50mm</button>
+                </div>
+                <div class="seg-grp">
+                  <button onclick="doExtrude(-1)">退料</button>
+                  <button class="primary" onclick="doExtrude(1)">挤出</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Split E0 / E1 Steps/mm -->
+          <div class="card">
+            <div class="card-h">
+              <div class="card-h-left">挤出机步进脉冲（独立校准）</div>
+              <button class="primary" onclick="sendG('M500')">写入 EEPROM</button>
+            </div>
+            <div class="card-b">
+              <div class="esteps">
+                <div class="estep-box">
+                  <div class="estep-lbl"><span>E0 挤出机</span><b id="e0Cur">395.00</b></div>
+                  <div class="estep-row">
+                    <input id="e0In" type="number" step="0.1" value="395.00"/>
+                    <button onclick="setE(0)">设置</button>
+                  </div>
+                </div>
+                <div class="estep-box">
+                  <div class="estep-lbl"><span>E1 挤出机</span><b id="e1Cur">395.00</b></div>
+                  <div class="estep-row">
+                    <input id="e1In" type="number" step="0.1" value="395.00"/>
+                    <button onclick="setE(1)">设置</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col">
+          <!-- Thermals -->
+          <div class="card">
+            <div class="card-h">
+              <div class="card-h-left">
+                <svg viewBox="0 0 24 24"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>
+                温度监控
+              </div>
+              <button onclick="coolAll()">全部降温</button>
+            </div>
+            <div class="card-b">
+              <table class="tbl">
+                <thead><tr><th>通道</th><th>当前 / 目标 °C</th><th>设定 °C</th><th></th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td><i class="swatch" style="background:var(--t0)"></i>E0 喷头</td>
+                    <td class="t-val"><span id="t0C">0.0</span> <span style="font-size:12px;color:var(--sub)">/ <span id="t0S">0</span></span></td>
+                    <td><input class="t-in" id="t0T" type="number" min="0" max="300" placeholder="200" onkeydown="if(event.key==='Enter')setTemp('M104 T0 S','t0T')"/></td>
+                    <td><button onclick="setTemp('M104 T0 S','t0T')">设定</button></td>
+                  </tr>
+                  <tr>
+                    <td><i class="swatch" style="background:var(--t1)"></i>E1 喷头</td>
+                    <td class="t-val"><span id="t1C">0.0</span> <span style="font-size:12px;color:var(--sub)">/ <span id="t1S">0</span></span></td>
+                    <td><input class="t-in" id="t1T" type="number" min="0" max="300" placeholder="200" onkeydown="if(event.key==='Enter')setTemp('M104 T1 S','t1T')"/></td>
+                    <td><button onclick="setTemp('M104 T1 S','t1T')">设定</button></td>
+                  </tr>
+                  <tr>
+                    <td><i class="swatch" style="background:var(--bed)"></i>热床</td>
+                    <td class="t-val"><span id="bdC">0.0</span> <span style="font-size:12px;color:var(--sub)">/ <span id="bdS">0</span></span></td>
+                    <td><input class="t-in" id="bdT" type="number" min="0" max="140" placeholder="60" onkeydown="if(event.key==='Enter')setTemp('M140 S','bdT')"/></td>
+                    <td><button onclick="setTemp('M140 S','bdT')">设定</button></td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="presets">
+                <button onclick="preset(200,60)">PLA 200/60</button>
+                <button onclick="preset(235,75)">PETG 235/75</button>
+                <button onclick="preset(245,95)">ABS 245/95</button>
+              </div>
+              <div class="chart-box"><canvas id="tchart" width="520" height="132"></canvas></div>
+            </div>
+          </div>
+
+          <!-- Compact Console -->
+          <div class="card">
+            <div class="card-h">
+              <div class="card-h-left">G-code 终端</div>
+              <button onclick="clrLog()">清空</button>
+            </div>
+            <div class="card-b">
+              <div id="logBox" class="log"></div>
+              <div class="log-in">
+                <input id="gIn" type="text" placeholder="输入 G-code，如 M92 T0 E395 / M500 / M115" onkeydown="if(event.key==='Enter')sendIn()"/>
+                <button class="primary" onclick="sendIn()">发送</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Upload & Print -->
+    <section id="v-files" class="view">
+      <div class="col">
+        <div class="card">
+          <div class="card-h">
+            <div class="card-h-left">上传 G-code 并打印</div>
+            <button onclick="sendG('M21')">挂载 SD 卡</button>
+          </div>
+          <div class="card-b">
+            <div id="dropZone" class="drop" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="onDrop(event)">
+              <div style="font-weight:600">拖入 .gcode 文件到此处，或点击下方选择</div>
+              <div class="drop-sub">文件将通过 WiFi → SPI 写入主板 SD 卡（请确保主板已插 FAT32 TF 卡）</div>
+              <input id="fGcode" type="file" accept=".gcode,.gco,.g"/>
+              <div class="up-acts">
+                <button onclick="upFile('/upload','fGcode','pGcode','mGcode',false)">仅上传到 SD 卡</button>
+                <button class="primary" onclick="upFile('/upload?print=1','fGcode','pGcode','mGcode',true)">上传并立即打印</button>
+              </div>
+            </div>
+            <div class="pbar" style="margin-top:12px"><i id="pGcode"></i></div>
+            <div id="mGcode" class="ota-msg" style="margin-top:6px"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h">
+            <div class="card-h-left">最近上传与快速打印</div>
+            <button onclick="loadFiles()">刷新</button>
+          </div>
+          <div class="card-b">
+            <table class="tbl">
+              <thead><tr><th>文件名</th><th>大小</th><th style="width:150px">操作</th></tr></thead>
+              <tbody id="fileRows">
+                <tr><td colspan="3" style="color:var(--sub)">暂无上传记录，上传 .gcode 后会显示在这里</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2.5. Built-in Zero-Dependency 3D STL Slicer (100% Offline on ESP32) -->
+    <section id="v-slice" class="view">
+      <div class="slc-grid">
+        <div class="slc-vp">
+          <div class="slc-bar">
+            <input id="slcFile" type="file" accept=".stl" style="display:none" onchange="onSlcFile(this)"/>
+            <button class="primary" onclick="$('slcFile').click()">导入 STL</button>
+            <select id="slcPreset" onchange="onSlcPreset(this.value)" style="max-width:210px;font-family:var(--sans);font-size:12px">
+              <optgroup id="slcBuiltGrp" label="内置常用模型"></optgroup>
+              <optgroup id="slcSavedGrp" label="★ 我的收藏"></optgroup>
+            </select>
+            <button onclick="slcSaveCurrent()" title="将当前模型保存到本机浏览器离线库">收藏</button>
+            <button id="slcDelBtn" onclick="slcDelSaved()" style="display:none">删收藏</button>
+            <span style="flex:1"></span>
+            <button id="slcVMesh" class="active" onclick="slcViewMode('mesh')">模型视图</button>
+            <button id="slcVPath" onclick="slcViewMode('path')">刀路预览</button>
+            <button onclick="if(slcViewer)slcViewer.resetCamera()">重置视角</button>
+          </div>
+          <div id="slcDrop" class="slc-canvas-wrap" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="onSlcDrop(event)">
+            <canvas id="slicerCanvas"></canvas>
+            <div class="slc-hint">左键拖拽旋转 · 滚轮缩放 · 右键/Shift 平移 · 可直接拖入 .stl 文件</div>
+          </div>
+          <div class="slc-scrub">
+            <span style="text-align:left;min-width:48px">预览层</span>
+            <input id="sLayerRange" type="range" min="0" max="0" value="0" oninput="onSlcLayer(this.value)"/>
+            <span id="sLayerLbl">0 / 0</span>
+            <label class="slc-chk" style="white-space:nowrap"><input id="sSingleL" type="checkbox" onchange="onSlcSingleLayer(this.checked)"/> 仅看当前层</label>
+          </div>
+          <div class="slc-leg">
+            <span><i style="background:#F59E0B"></i>T0 外壁</span>
+            <span><i style="background:#4EA1F3"></i>T0 内壁</span>
+            <span><i style="background:#EC4899"></i>T1 外壁</span>
+            <span><i style="background:#22D3EE"></i>T1 内壁</span>
+            <span><i style="background:#34D399"></i>内部填充</span>
+            <span><i style="background:#A78BFA"></i>顶/底实心</span>
+            <span><i style="background:#94A3B8"></i>裙边</span>
+          </div>
+          <div class="slc-stats">
+            <div class="slc-stat">尺寸 (mm)<b id="stDim">-</b></div>
+            <div class="slc-stat">层数 (T0/T1/换头)<b id="stLay">-</b></div>
+            <div class="slc-stat">耗材<b id="stFil">-</b></div>
+            <div class="slc-stat">预计时间<b id="stTime">-</b></div>
+          </div>
+        </div>
+
+        <div class="slc-panel">
+          <div style="font-weight:600;font-size:13px">ESP32 内置离线切片参数</div>
+          <div class="slc-f2">
+            <div class="fld" style="grid-column:span 2"><label>喷嘴模式</label><select id="sNoz" onchange="onSlcNozMode()"><option value="T0">T0 (仅左头 E0)</option><option value="T1">T1 (仅右头 E1)</option><option value="DUAL">DUAL (双头按层切换)</option></select></div>
+          </div>
+          <div id="sDualBox" style="display:none;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:7px;flex-direction:column;gap:6px">
+            <div class="fld"><label>分层规则 (1起，例 1-10:T0, 11+:T1)</label><input id="sRules" type="text" value="1-10:T0, 11+:T1" placeholder="1-50:T0, 51+:T1"/></div>
+            <div class="slc-f2">
+              <div class="fld"><label>T1 喷头温度 (℃)</label><input id="sTemp1" type="number" min="150" max="300" step="5" value="200"/></div>
+              <div class="fld"><label>换头预挤出 (mm)</label><input id="sSwapPurge" type="number" min="0" max="50" step="1" value="8"/></div>
+            </div>
+          </div>
+          <div class="slc-f2">
+            <div class="fld"><label>缩放 (%)</label><input id="sScale" type="number" min="10" max="500" step="5" value="100" onchange="slcApplyTransform()"/></div>
+            <div class="fld"><label>Z 轴旋转 (°)</label><input id="sRotZ" type="number" min="0" max="359" step="15" value="0" onchange="slcApplyTransform()"/></div>
+            <div class="fld"><label>层高 (mm)</label><input id="sLayerH" type="number" min="0.08" max="0.4" step="0.04" value="0.20" onchange="onSlcParamChange()"/></div>
+            <div class="fld"><label>壁厚 (圈)</label><input id="sWalls" type="number" min="1" max="6" step="1" value="2" onchange="onSlcParamChange()"/></div>
+            <div class="fld"><label>填充 (%)</label><input id="sInfill" type="number" min="0" max="100" step="5" value="20" onchange="onSlcParamChange()"/></div>
+            <div class="fld"><label>填充图案</label><select id="sPat" onchange="onSlcParamChange()"><option value="rectilinear">直线 (±45°)</option><option value="grid">网格 (交叉)</option><option value="gyroid" selected>螺旋体 (Gyroid)</option></select></div>
+            <div class="fld"><label>顶底层数</label><input id="sTopBot" type="number" min="0" max="8" step="1" value="3" onchange="onSlcParamChange()"/></div>
+            <div class="fld"><label>线宽 (mm)</label><input id="sLineW" type="number" min="0.2" max="1.0" step="0.05" value="0.40" onchange="onSlcParamChange()"/></div>
+            <div class="fld"><label>开打预挤出 (mm)</label><input id="sPurge" type="number" min="0" max="50" step="1" value="12"/></div>
+            <div class="fld"><label>T0/主喷头温度 (℃)</label><input id="sTemp" type="number" min="150" max="300" step="5" value="200"/></div>
+            <div class="fld"><label>热床温度 (℃)</label><input id="sBed" type="number" min="0" max="120" step="5" value="60"/></div>
+            <div class="fld"><label>打印速度 (mm/s)</label><input id="sSpd" type="number" min="10" max="120" step="5" value="50"/></div>
+            <div class="fld"><label>吹料风扇 (%)</label><input id="sFan" type="number" min="0" max="100" step="10" value="100"/></div>
+          </div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap">
+            <label class="slc-chk"><input id="sSkirt" type="checkbox" checked onchange="onSlcParamChange()"/> 裙边</label>
+            <label class="slc-chk"><input id="sFwRet" type="checkbox" checked/> 固件回抽 G10/G11</label>
+          </div>
+          <details style="background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:6px 8px">
+            <summary style="font-size:12px;color:var(--sub);cursor:pointer">Start G-code 模板（可自定义）</summary>
+            <textarea id="sStartG" rows="6" style="width:100%;margin-top:6px;background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:4px;font:11px/1.4 var(--mono);padding:5px;resize:vertical"></textarea>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:4px">
+              <span style="font:10px var(--mono);color:var(--muted)">{BED} {T0} {T1} {TOOL} {PURGE} {PURGE_X}</span>
+              <button style="padding:2px 6px;font-size:11px" onclick="resetStartGcode()">恢复默认</button>
+            </div>
+          </details>
+          <div class="fld"><label>输出文件名（SD 短英文）</label><input id="kFname" type="text" value="slice_job.gcode"/></div>
+          <div class="pbar"><i id="kProg"></i></div>
+          <div id="kMsg" class="ota-msg">打开页面自动加载离线切片引擎（断网可用）</div>
+          <div class="slc-acts">
+            <button onclick="runSlice(false,false)">开始切片</button>
+            <button onclick="downloadSliced()">下载 .gcode</button>
+            <button onclick="runSlice(true,false)">切片并上传</button>
+            <button class="primary" onclick="runSlice(true,true)">切片并直接打印</button>
+          </div>
+          <div style="font-size:11px;color:var(--muted);line-height:1.45">内置 WebGL 引擎完全跑在本机浏览器，零云端/零外网依赖（轻量约 15 KB）。复杂支撑与双色擦料塔请使用桌面 OrcaSlicer 导出后从「上传打印」提交。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Machine Configuration (All Live Marlin 2.1.3 M503 Parameters) -->
+    <section id="v-cfg" class="view">
+      <div class="col">
+        <!-- Global EEPROM Toolbar -->
+        <div class="card">
+          <div class="card-h">
+            <div class="card-h-left">Marlin 2.1.3 全部可用参数（与 M503 实时对齐）<span id="cfgSync" style="font:11px var(--mono);color:var(--sub);margin-left:8px">未同步</span></div>
+            <div class="seg-grp">
+              <button onclick="syncAllCfg(true)">刷新读取主板参数</button>
+              <button onclick="syncAllCfg(true)">导出 M503</button>
+              <button onclick="sendG('M501');setTimeout(()=>syncAllCfg(false),700)">重载 M501</button>
+              <button onclick="if(confirm('确定恢复固件默认参数？')){sendG('M502\nM500');setTimeout(()=>syncAllCfg(false),900)}">恢复默认 M502</button>
+              <button class="primary" onclick="applyAllCfg()">全部应用并写入 EEPROM</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 1. Steps / Max Feedrate / Max Accel (M92 / M203 / M201) -->
+        <div class="card">
+          <div class="card-h">
+            <div class="card-h-left">轴步进脉冲 · 最大速度 · 最大加速度（M92 / M203 / M201）</div>
+            <button class="primary" onclick="applyAxisCfg()">应用轴参数</button>
+          </div>
+          <div class="card-b">
+            <table class="tbl">
+              <thead>
+                <tr><th>轴 / 挤出机</th><th>步进脉冲 M92 (steps/mm)</th><th>最大速度 M203 (mm/s)</th><th>最大加速度 M201 (mm/s²)</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>X 轴</td><td><input id="cM92X" type="number" step="0.1" value="80.00" style="width:100%"/></td><td><input id="cM203X" type="number" step="1" value="200" style="width:100%"/></td><td><input id="cM201X" type="number" step="10" value="800" style="width:100%"/></td></tr>
+                <tr><td>Y 轴</td><td><input id="cM92Y" type="number" step="0.1" value="80.00" style="width:100%"/></td><td><input id="cM203Y" type="number" step="1" value="200" style="width:100%"/></td><td><input id="cM201Y" type="number" step="10" value="800" style="width:100%"/></td></tr>
+                <tr><td>Z 轴</td><td><input id="cM92Z" type="number" step="0.1" value="800.00" style="width:100%"/></td><td><input id="cM203Z" type="number" step="0.5" value="5" style="width:100%"/></td><td><input id="cM201Z" type="number" step="10" value="100" style="width:100%"/></td></tr>
+                <tr><td>E0 挤出机 (T0)</td><td><input id="cM92E0" type="number" step="0.1" value="395.00" style="width:100%"/></td><td><input id="cM203E0" type="number" step="1" value="25" style="width:100%"/></td><td><input id="cM201E0" type="number" step="10" value="800" style="width:100%"/></td></tr>
+                <tr><td>E1 挤出机 (T1)</td><td><input id="cM92E1" type="number" step="0.1" value="395.00" style="width:100%"/></td><td><input id="cM203E1" type="number" step="1" value="25" style="width:100%"/></td><td><input id="cM201E1" type="number" step="10" value="800" style="width:100%"/></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 2. Acceleration & Advanced Motion (M204 / M205) -->
+        <div class="card">
+          <div class="card-h">
+            <div class="card-h-left">运行加速度与高级规划（M204 / M205）</div>
+            <button class="primary" onclick="applyPlannerCfg()">应用规划参数</button>
+          </div>
+          <div class="card-b">
+            <div class="cfg-grid">
+              <div class="fld"><label>打印加速度 M204 P (mm/s²)</label><input id="cM204P" type="number" step="50" value="800"/></div>
+              <div class="fld"><label>回抽加速度 M204 R (mm/s²)</label><input id="cM204R" type="number" step="50" value="500"/></div>
+              <div class="fld"><label>空走加速度 M204 T (mm/s²)</label><input id="cM204T" type="number" step="50" value="800"/></div>
+              <div class="fld"><label>最小段时长 M205 B (μs)</label><input id="cM205B" type="number" step="1000" value="20000"/></div>
+              <div class="fld"><label>最小打印速度 M205 S (mm/s)</label><input id="cM205S" type="number" step="0.5" value="0.00"/></div>
+              <div class="fld"><label>最小空走速度 M205 T (mm/s)</label><input id="cM205T" type="number" step="0.5" value="0.00"/></div>
+              <div class="fld"><label>拐角偏差 M205 J (mm)</label><input id="cM205J" type="number" step="0.005" value="0.010"/></div>
+              <div class="fld"><label>换头抬升 M217 Z (mm)</label><input id="cM217Z" type="number" step="0.05" value="0.20"/></div>
+              <div class="fld"><label>IDEX 工作模式 (M605)</label>
+                <select id="cfgIdex">
+                  <option value="1">自动停靠（标准双色）</option>
+                  <option value="2">复制模式（同步双打）</option>
+                  <option value="3">镜像模式（对称双打）</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Offsets & Endstop (M206 / M218 / M666) -->
+        <div class="card">
+          <div class="card-h">
+            <div class="card-h-left">原点偏移 · T1 双头偏移 · 双 Z 微调（M206 / M218 / M666）</div>
+            <button class="primary" onclick="applyOffsetCfg()">应用偏移参数</button>
+          </div>
+          <div class="card-b">
+            <div class="cfg-grid">
+              <div class="fld"><label>T1 X 偏移 M218 X (mm)</label><input id="cfgOffX" type="number" step="0.05" value="358.50"/></div>
+              <div class="fld"><label>T1 Y 偏移 M218 Y (mm)</label><input id="cfgOffY" type="number" step="0.05" value="0.50"/></div>
+              <div class="fld"><label>T1 Z 偏移 M218 Z (mm)</label><input id="cfgOffZ" type="number" step="0.01" value="0.00"/></div>
+              <div class="fld"><label>回零偏移 M206 X (mm)</label><input id="cM206X" type="number" step="0.1" value="0.00"/></div>
+              <div class="fld"><label>回零偏移 M206 Y (mm)</label><input id="cM206Y" type="number" step="0.1" value="0.00"/></div>
+              <div class="fld"><label>回零偏移 M206 Z (mm)</label><input id="cM206Z" type="number" step="0.05" value="0.00"/></div>
+              <div class="fld"><label>双 Z 限位微调 M666 Z (mm)</label><input id="cM666Z" type="number" step="0.02" value="0.00"/></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. PID / Filament / Runout (M301 / M200 / M412) -->
+        <div class="card">
+          <div class="card-h">
+            <div class="card-h-left">温控 PID · 耗材直径 · 断料检测（M301 / M200 / M412）</div>
+            <button class="primary" onclick="applyPidCfg()">应用温控与耗材</button>
+          </div>
+          <div class="card-b">
+            <div class="cfg-grid">
+              <div class="fld"><label>喷头 PID · P (M301)</label><input id="cfgPidP" type="number" step="0.01" value="22.23"/></div>
+              <div class="fld"><label>喷头 PID · I (M301)</label><input id="cfgPidI" type="number" step="0.01" value="1.61"/></div>
+              <div class="fld"><label>喷头 PID · D (M301)</label><input id="cfgPidD" type="number" step="0.01" value="76.95"/></div>
+              <div class="fld"><label>断料检测 (M412)</label><select id="cfgRunout"><option value="1">开启 (S1)</option><option value="0">关闭 (S0)</option></select></div>
+              <div class="fld"><label>体积挤出 (M200)</label><select id="cM200S"><option value="0">关闭 (S0)</option><option value="1">开启 (S1)</option></select></div>
+              <div class="fld"><label>耗材线径 (mm)</label><input id="cM200D" type="number" step="0.05" value="1.75"/></div>
+            </div>
+            <div class="cfg-foot">
+              <button onclick="if(confirm('开始 E0 200°C PID 自动整定（约 3 分钟）？'))sendG('M303 E0 S200 C5 U1')">E0 PID 自动整定</button>
+              <button onclick="if(confirm('开始 E1 200°C PID 自动整定（约 3 分钟）？'))sendG('M303 E1 S200 C5 U1')">E1 PID 自动整定</button>
+              <button class="primary" onclick="sendG('M500')">写入 EEPROM (M500)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4.5. Firmware Retraction (M207 / M208 / M209) -->
+        <div class="card">
+          <div class="card-h">
+            <div class="card-h-left">固件回抽参数（M207 / M208 / M209）</div>
+            <button class="primary" onclick="applyRetractCfg()">应用回抽并写入 EEPROM</button>
+          </div>
+          <div class="card-b">
+            <div class="cfg-grid">
+              <div class="fld"><label>回抽长度 M207 S (mm)</label><input id="cM207S" type="number" step="0.1" value="1.50"/></div>
+              <div class="fld"><label>回抽速度 M207 F (mm/s)</label><input id="cM207F" type="number" step="1" value="35"/></div>
+              <div class="fld"><label>回抽抬升 M207 Z (mm)</label><input id="cM207Z" type="number" step="0.05" value="0.20"/></div>
+              <div class="fld"><label>恢复补料 M208 S (mm)</label><input id="cM208S" type="number" step="0.05" value="0.00"/></div>
+              <div class="fld"><label>恢复速度 M208 F (mm/s)</label><input id="cM208F" type="number" step="1" value="25"/></div>
+              <div class="fld"><label>自动固件回抽 (M209)</label><select id="cM209S"><option value="0">关闭 (S0)</option><option value="1">开启 (S1)</option></select></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. WiFi Config -->
+        <div class="card">
+          <div class="card-h"><div class="card-h-left">WiFi 网络配置（ESP32 本地 NVS）</div></div>
+          <div class="card-b">
+            <div class="cfg-grid">
+              <div class="fld"><label>WiFi 名称 (SSID)</label><input id="wSsid" type="text" placeholder="例如 MyWiFi"/></div>
+              <div class="fld"><label>WiFi 密码</label><input id="wPass" type="password" placeholder="输入密码"/></div>
+              <div class="fld" style="justify-content:flex-end"><button class="primary" onclick="saveWifi()">保存并重启 WiFi</button></div>
+            </div>
+            <div id="wMsg" class="ota-msg" style="margin-top:8px"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Full Terminal -->
+    <section id="v-term" class="view">
+      <div class="card">
+        <div class="card-h">
+          <div class="card-h-left">G-code 终端</div>
+          <div class="seg-grp">
+            <button onclick="sendG('M115')">M115</button>
+            <button onclick="sendG('M503')">M503</button>
+            <button onclick="sendG('M500')">M500</button>
+            <button onclick="clrLog()">清空</button>
+          </div>
+        </div>
+        <div class="card-b">
+          <div id="logBox2" class="log" style="height:360px"></div>
+          <div class="log-in">
+            <input id="gIn2" type="text" placeholder="输入 G-code 后回车发送" onkeydown="if(event.key==='Enter')sendIn2()"/>
+            <button class="primary" onclick="sendIn2()">发送</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Wireless OTA -->
+    <section id="v-ota" class="view">
+      <div class="card">
+        <div class="card-h"><div class="card-h-left">无线固件更新</div></div>
+        <div class="card-b">
+          <div class="ota-grid">
+            <div class="ota-box">
+              <div class="ota-title">主板 Marlin 无线烧录</div>
+              <div class="ota-desc">上传 firmware.bin（需主板插有 FAT32 TF 卡），自动经 SPI 写入 /user/firmware.bin 并重启进入 Bootloader 烧录。</div>
+              <input id="fMarlin" type="file" accept=".bin"/>
+              <div class="pbar"><i id="pMarlin"></i></div>
+              <div id="mMarlin" class="ota-msg"></div>
+              <button class="primary" onclick="upFile('/upload','fMarlin','pMarlin','mMarlin',false)">无线烧录主板</button>
+            </div>
+            <div class="ota-box">
+              <div class="ota-title">ESP32 网页端无线更新</div>
+              <div class="ota-desc">上传 ESP32 编译产物 firmware.bin，直接通过 WiFi 刷新网页后台并自动重启，无需插拔 USB 或切换跳线。</div>
+              <input id="fEsp" type="file" accept=".bin"/>
+              <div class="pbar"><i id="pEsp"></i></div>
+              <div id="mEsp" class="ota-msg"></div>
+              <button class="primary" onclick="upFile('/update','fEsp','pEsp','mEsp',false)">无线更新 ESP32</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+let step=10, eInit=false;
+let curPrinting=false, curPaused=false, curSdMounted=false;
+let slcLoaded=false, slcLoading=false, slcBusy=false, slcTimer=0, slcViewer=null, slcRawMesh=null, slcMesh=null, slcResult=null, slcCurBuf=null, slcCurName='';
+const hist={t0:[],t1:[],bd:[]}, MAXP=90;
+const $=id=>document.getElementById(id);
+
+function tab(b){
+  document.querySelectorAll('.nav-btn').forEach(x=>x.classList.remove('cur'));
+  document.querySelectorAll('.view').forEach(x=>x.classList.remove('show'));
+  b.classList.add('cur');
+  $('v-'+b.dataset.v).classList.add('show');
+}
+function addLog(s){
+  const t=new Date().toTimeString().slice(0,8);
+  const line=`[${t}] ${s}\n`;
+  ['logBox','logBox2'].forEach(id=>{const el=$(id);el.textContent+=line;el.scrollTop=el.scrollHeight;});
+}
+function clrLog(){$('logBox').textContent='';$('logBox2').textContent='';}
+let lastLogSeq=0,pollBusy=false;
+function sendG(cmd){
+  cmd=cmd.trim();if(!cmd)return;
+  addLog('> '+cmd.replace(/\n/g,' ; '));
+  fetch('/status?gcode='+encodeURIComponent(cmd))
+    .then(r=>r.ok?setTimeout(pollConsole,450):addLog('! HTTP '+r.status))
+    .catch(()=>addLog('! 发送失败'));
+}
+async function pollConsole(){
+  if(pollBusy)return;
+  pollBusy=true;
+  try{
+    const reqSeq=lastLogSeq;
+    const r=await fetch('/console?since='+reqSeq);
+    if(!r.ok)return;
+    const j=await r.json();
+    if(j.lines&&j.lines.length&&j.seq>lastLogSeq){
+      const skip=Math.max(0,lastLogSeq-reqSeq);
+      lastLogSeq=j.seq;
+      j.lines.slice(skip).forEach(x=>{addLog('< '+x);parseCfgLine(x);});
+    }
+  }catch(e){}finally{pollBusy=false;}
+}
+function sendIn(){const v=$('gIn').value;$('gIn').value='';sendG(v);}
+function sendIn2(){const v=$('gIn2').value;$('gIn2').value='';sendG(v);}
+function setStep(v,b){
+  step=v;
+  $('stepGrp').querySelectorAll('button').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+}
+function jog(ax,dir){sendG(`G91\nG1 ${ax}${(step*dir).toFixed(1)} F${ax==='Z'?600:3600}\nG90`);}
+function setTemp(prefix,id){sendG(prefix+(parseInt($(id).value,10)||0));}
+function coolAll(){sendG('M104 T0 S0\nM104 T1 S0\nM140 S0');}
+function preset(n,b){sendG(`M104 T0 S${n}\nM140 S${b}`);}
+function setFan(v){$('fanV').textContent=v+'%';sendG('M106 S'+Math.round(v*2.55));}
+function doExtrude(dir){
+  const len=parseFloat($('extLen').value)||10, spd=parseFloat($('extSpd').value)||5;
+  sendG(`M83\nG1 E${(len*dir).toFixed(1)} F${Math.round(spd*60)}\nM82`);
+}
+function setSyncBadge(txt, ok){
+  const el=$('cfgSync');
+  if(!el) return;
+  el.textContent=txt;
+  el.style.color=ok?'var(--ok)':'var(--sub)';
+}
+function parseCfgLine(line){
+  if(!line) return;
+  const s=line.trim();
+  if(!s.startsWith('CFG1|') && !s.startsWith('CFG2|')) return;
+  const map={};
+  s.split('|').slice(1).forEach(kv=>{
+    const i=kv.indexOf('=');
+    if(i>0) map[kv.slice(0,i)]=kv.slice(i+1).split(',');
+  });
+  const sv=(id,v)=>{const el=$(id); if(el && v!==undefined && v!=='') el.value=v;};
+  if(s.startsWith('CFG1|')){
+    if(map.m92&&map.m92.length>=5){
+      sv('cM92X',map.m92[0]);sv('cM92Y',map.m92[1]);sv('cM92Z',map.m92[2]);
+      sv('cM92E0',map.m92[3]);sv('cM92E1',map.m92[4]);
+      sv('e0In',map.m92[3]);sv('e1In',map.m92[4]);
+    }
+    if(map.m203&&map.m203.length>=5){
+      sv('cM203X',map.m203[0]);sv('cM203Y',map.m203[1]);sv('cM203Z',map.m203[2]);
+      sv('cM203E0',map.m203[3]);sv('cM203E1',map.m203[4]);
+    }
+    if(map.m201&&map.m201.length>=5){
+      sv('cM201X',map.m201[0]);sv('cM201Y',map.m201[1]);sv('cM201Z',map.m201[2]);
+      sv('cM201E0',map.m201[3]);sv('cM201E1',map.m201[4]);
+    }
+    if(map.m204&&map.m204.length>=3){
+      sv('cM204P',map.m204[0]);sv('cM204R',map.m204[1]);sv('cM204T',map.m204[2]);
+    }
+    if(map.m205&&map.m205.length>=4){
+      sv('cM205B',map.m205[0]);sv('cM205S',map.m205[1]);sv('cM205T',map.m205[2]);sv('cM205J',map.m205[3]);
+    }
+    if(map.m217&&map.m217.length>=1) sv('cM217Z',map.m217[0]);
+    if(map.m605&&map.m605.length>=1) sv('cfgIdex',map.m605[0]);
+  }else{
+    if(map.m218&&map.m218.length>=3){
+      sv('cfgOffX',map.m218[0]);sv('cfgOffY',map.m218[1]);sv('cfgOffZ',map.m218[2]);
+    }
+    if(map.m206&&map.m206.length>=3){
+      sv('cM206X',map.m206[0]);sv('cM206Y',map.m206[1]);sv('cM206Z',map.m206[2]);
+    }
+    if(map.m666&&map.m666.length>=1) sv('cM666Z',map.m666[0]);
+    if(map.m301&&map.m301.length>=3){
+      sv('cfgPidP',map.m301[0]);sv('cfgPidI',map.m301[1]);sv('cfgPidD',map.m301[2]);
+    }
+    if(map.m412&&map.m412.length>=1) sv('cfgRunout',map.m412[0]);
+    if(map.m200&&map.m200.length>=2){
+      sv('cM200S',map.m200[0]);sv('cM200D',map.m200[1]);
+    }
+    if(map.m207&&map.m207.length>=3){
+      sv('cM207S',map.m207[0]);sv('cM207F',map.m207[1]);sv('cM207Z',map.m207[2]);
+    }
+    if(map.m208&&map.m208.length>=2){
+      sv('cM208S',map.m208[0]);sv('cM208F',map.m208[1]);
+    }
+    if(map.m209&&map.m209.length>=1) sv('cM209S',map.m209[0]);
+  }
+  const ts=new Date().toTimeString().slice(0,8);
+  setSyncBadge(`已与主板同步 ${ts}`, true);
+}
+async function syncWifiInfo(manual=false){
+  try{
+    const r=await fetch('/wifi');
+    if(!r.ok) return;
+    const j=await r.json();
+    const sEl=$('wSsid');
+    if(sEl && j.ssid && (manual || !sEl.value)) sEl.value=j.ssid;
+    if($('wMsg')) $('wMsg').textContent=`当前模式: ${j.mode||'STA'} · IP: ${j.ip||'-'} · RSSI: ${j.rssi??'-'} dBm`;
+  }catch(e){}
+}
+function syncAllCfg(manual=false){
+  setSyncBadge('读取主板参数中...', false);
+  sendG('TL_CFG 1');
+  setTimeout(()=>sendG('TL_CFG 2'), 450);
+  syncWifiInfo(manual);
+}
+function applyRetractCfg(save=true){
+  const cmds=[
+    `M207 S${$('cM207S').value} F${Math.round((parseFloat($('cM207F').value)||35)*60)} Z${$('cM207Z').value}`,
+    `M208 S${$('cM208S').value} F${Math.round((parseFloat($('cM208F').value)||25)*60)}`,
+    `M209 S${$('cM209S').value}`
+  ];
+  if(save) cmds.push('M500');
+  sendG(cmds.join('\n'));
+  if(save) setTimeout(()=>syncAllCfg(false), 900);
+}
+function setE(idx){
+  const v=parseFloat($(idx===0?'e0In':'e1In').value);
+  if(!isNaN(v)&&v>10) sendG(`M92 T${idx} E${v.toFixed(2)}`);
+}
+
+function applyAxisCfg(save=true){
+  const cmds=[
+    `M92 X${$('cM92X').value} Y${$('cM92Y').value} Z${$('cM92Z').value}`,
+    `M92 T0 E${$('cM92E0').value}`,
+    `M92 T1 E${$('cM92E1').value}`,
+    `M203 X${$('cM203X').value} Y${$('cM203Y').value} Z${$('cM203Z').value}`,
+    `M203 T0 E${$('cM203E0').value}`,
+    `M203 T1 E${$('cM203E1').value}`,
+    `M201 X${$('cM201X').value} Y${$('cM201Y').value} Z${$('cM201Z').value}`,
+    `M201 T0 E${$('cM201E0').value}`,
+    `M201 T1 E${$('cM201E1').value}`
+  ];
+  if(save) cmds.push('M500');
+  sendG(cmds.join('\n'));
+  if(save) setTimeout(()=>syncAllCfg(false), 900);
+}
+function applyPlannerCfg(save=true){
+  const cmds=[
+    `M204 P${$('cM204P').value} R${$('cM204R').value} T${$('cM204T').value}`,
+    `M205 B${$('cM205B').value} S${$('cM205S').value} T${$('cM205T').value} J${$('cM205J').value}`,
+    `M217 Z${$('cM217Z').value}`,
+    `M605 S${$('cfgIdex').value}`
+  ];
+  if(save) cmds.push('M500');
+  sendG(cmds.join('\n'));
+  if(save) setTimeout(()=>syncAllCfg(false), 900);
+}
+function applyOffsetCfg(save=true){
+  const cmds=[
+    `M218 T1 X${$('cfgOffX').value} Y${$('cfgOffY').value} Z${$('cfgOffZ').value}`,
+    `M206 X${$('cM206X').value} Y${$('cM206Y').value} Z${$('cM206Z').value}`,
+    `M666 Z${$('cM666Z').value}`
+  ];
+  if(save) cmds.push('M500');
+  sendG(cmds.join('\n'));
+  if(save) setTimeout(()=>syncAllCfg(false), 900);
+}
+function applyPidCfg(save=true){
+  const cmds=[
+    `M301 P${$('cfgPidP').value} I${$('cfgPidI').value} D${$('cfgPidD').value}`,
+    `M412 S${$('cfgRunout').value}`,
+    `M200 T0 D${$('cM200D').value}`,
+    `M200 T1 D${$('cM200D').value}`,
+    `M200 S${$('cM200S').value}`
+  ];
+  if(save) cmds.push('M500');
+  sendG(cmds.join('\n'));
+  if(save) setTimeout(()=>syncAllCfg(false), 900);
+}
+function applyAllCfg(){
+  applyAxisCfg(false);
+  setTimeout(()=>applyPlannerCfg(false), 500);
+  setTimeout(()=>applyOffsetCfg(false), 1000);
+  setTimeout(()=>applyPidCfg(true), 1500);
+}
+async function saveWifi(){
+  const s=$('wSsid').value.trim(), p=$('wPass').value;
+  if(!s){$('wMsg').textContent='请输入 WiFi 名称';return;}
+  $('wMsg').textContent='正在保存并重启...';
+  const fd=new URLSearchParams();fd.append('ssid',s);fd.append('pass',p);
+  try{
+    const r=await fetch('/wifi',{method:'POST',body:fd});
+    $('wMsg').textContent=r.ok?'已保存，ESP32 正在重启连接新网络':'保存失败';
+  }catch(e){$('wMsg').textContent='ESP32 正在重启...';}
+}
+
+function onDrop(e){
+  e.preventDefault();$('dropZone').classList.remove('over');
+  if(e.dataTransfer.files.length){$('fGcode').files=e.dataTransfer.files;$('mGcode').textContent='已选择: '+e.dataTransfer.files[0].name;}
+}
+
+async function loadFiles(){
+  try{
+    const r=await fetch('/files');
+    const arr=await r.json();
+    const tb=$('fileRows');
+    if(!arr.length){tb.innerHTML='<tr><td colspan="3" style="color:var(--sub)">暂无上传记录，上传 .gcode 后会显示在这里</td></tr>';return;}
+    tb.innerHTML=arr.map(x=>`<tr>
+      <td style="font-family:var(--mono)">${x.name}</td>
+      <td style="font-family:var(--mono);color:var(--sub)">${(x.size/1024).toFixed(1)} KB</td>
+      <td>
+        <button class="primary" onclick="startPrint('${x.name}')">打印</button>
+        <button onclick="delFile('${x.name}')">删除</button>
+      </td>
+    </tr>`).join('');
+  }catch(e){}
+}
+function startPrint(name){
+  $('jobName').textContent=name;
+  sendG(`M21\nM23 ${name}\nM24`);
+  document.querySelector('[data-v=dash]').click();
+}
+function delFile(name){
+  if(!confirm('确定删除 '+name+' ?'))return;
+  sendG('M30 '+name);
+  fetch('/files?del='+encodeURIComponent(name)).then(()=>loadFiles());
+}
+
+function drawChart(){
+  const c=$('tchart'), ctx=c.getContext('2d'), w=c.width, h=c.height;
+  ctx.clearRect(0,0,w,h);
+  const all=[...hist.t0,...hist.t1,...hist.bd,60];
+  const ymax=Math.max(80,Math.ceil(Math.max(...all)/20)*20);
+  ctx.strokeStyle='#232830';ctx.lineWidth=1;
+  ctx.font='10px monospace';ctx.fillStyle='#5E6775';
+  for(let i=0;i<=4;i++){
+    const y=Math.round((h-16)*i/4)+8;
+    ctx.beginPath();ctx.moveTo(28,y);ctx.lineTo(w-6,y);ctx.stroke();
+    ctx.fillText(Math.round(ymax*(4-i)/4),2,y+3);
+  }
+  const plot=(arr,col)=>{
+    if(arr.length<2)return;
+    ctx.strokeStyle=col;ctx.lineWidth=1.6;ctx.beginPath();
+    arr.forEach((v,i)=>{
+      const x=28+(w-36)*i/(MAXP-1);
+      const y=h-8-(h-16)*Math.min(v,ymax)/ymax;
+      i?ctx.lineTo(x,y):ctx.moveTo(x,y);
+    });
+    ctx.stroke();
+  };
+  plot(hist.t0,'#E06C4F');plot(hist.t1,'#4EA1F3');plot(hist.bd,'#D9A441');
+}
+
+function upFile(url,fId,pId,mId,autoPrint){
+  const f=$(fId).files[0];
+  if(!f){$(mId).textContent='请先选择文件';return;}
+  const fd=new FormData();fd.append('file',f,f.name);
+  const xhr=new XMLHttpRequest();
+  xhr.open('POST',url,true);
+  xhr.upload.onprogress=e=>{
+    if(e.lengthComputable){
+      const p=Math.round(e.loaded*100/e.total);
+      $(pId).style.width=p+'%';
+      $(mId).textContent=`上传中 ${p}% (${Math.round(e.loaded/1024)}/${Math.round(e.total/1024)} KB)`;
+    }
+  };
+  xhr.onload=()=>{
+    $(mId).textContent=xhr.status===200?'完成: '+xhr.responseText:'失败: HTTP '+xhr.status;
+    if(xhr.status===200 && url.startsWith('/upload')){
+      loadFiles();
+      if(autoPrint){
+        if(curPrinting||curPaused){
+          $(mId).textContent='上传完成，但打印机正在运行/暂停，未自动开打';
+        }else{
+          startPrint(f.name);
+        }
+      }
+    }
+  };
+  xhr.onerror=()=>{$(mId).textContent='网络中断（设备可能正在重启）';};
+  $(mId).textContent='开始传输...';
+  xhr.send(fd);
+}
+
+// --- Built-in Zero-Dependency Offline 3D STL Slicer (/slicer.js) ---
+function setKiriMsg(s){$('kMsg').textContent=s;}
+function sanitizeGcodeName(raw){
+  let s=(raw||'').trim().replace(/[^A-Za-z0-9_.-]/g,'_').replace(/_+/g,'_').replace(/^_+|_+$/g,'');
+  if(!s) s='slice_job';
+  s=s.replace(/\.(gcode|gco|g|stl)$/i,'');
+  if(s.length>18) s=s.slice(0,18);
+  return (s||'slice_job')+'.gcode';
+}
+function initSlicer(){
+  if(slcLoaded){ if(slcViewer) setTimeout(()=>slcViewer.render(),30); return; }
+  if(slcLoading) return;
+  slcLoading=true;
+  setKiriMsg('正在加载本地离线切片引擎 /slicer.js ...');
+  const sc=document.createElement('script');
+  sc.src='/slicer.js';
+  sc.onload=()=>{
+    slcLoaded=true; slcLoading=false;
+    slcViewer=window.KaliSlicer.createViewer($('slicerCanvas'));
+    resetStartGcode();
+    slcPopulatePresets().then(()=>{ $('slcPreset').value='insole_100'; onSlcPreset('insole_100'); });
+  };
+  sc.onerror=()=>{ slcLoading=false; setKiriMsg('加载 /slicer.js 失败，请刷新页面重试'); };
+  document.head.appendChild(sc);
+}
+function slcDb(){
+  return new Promise((res,rej)=>{
+    if(!window.indexedDB){ rej(new Error('当前浏览器不支持 IndexedDB')); return; }
+    const req=indexedDB.open('KaliOS_Models',1);
+    req.onupgradeneeded=()=>{ if(!req.result.objectStoreNames.contains('models')) req.result.createObjectStore('models',{keyPath:'name'}); };
+    req.onsuccess=()=>res(req.result);
+    req.onerror=()=>rej(req.error||new Error('打开本地模型库失败'));
+  });
+}
+async function slcListSaved(){
+  try{
+    const db=await slcDb();
+    return await new Promise((res,rej)=>{
+      const tx=db.transaction('models','readonly'), req=tx.objectStore('models').getAll();
+      req.onsuccess=()=>res(req.result||[]);
+      req.onerror=()=>rej(req.error);
+    });
+  }catch(e){ return []; }
+}
+async function slcPutSaved(name,buf){
+  const db=await slcDb();
+  return await new Promise((res,rej)=>{
+    const tx=db.transaction('models','readwrite');
+    tx.objectStore('models').put({name,buf,ts:Date.now()});
+    tx.oncomplete=()=>res();
+    tx.onerror=()=>rej(tx.error);
+  });
+}
+async function slcRemoveSaved(name){
+  const db=await slcDb();
+  return await new Promise((res,rej)=>{
+    const tx=db.transaction('models','readwrite');
+    tx.objectStore('models').delete(name);
+    tx.oncomplete=()=>res();
+    tx.onerror=()=>rej(tx.error);
+  });
+}
+async function slcPopulatePresets(selectVal){
+  if(!window.KaliSlicer) return;
+  const bg=$('slcBuiltGrp'), sg=$('slcSavedGrp');
+  if(!bg||!sg) return;
+  bg.innerHTML=''; sg.innerHTML='';
+  (window.KaliSlicer.PRESETS||[]).forEach(p=>{
+    const o=document.createElement('option');
+    o.value=p.id; o.textContent=p.name;
+    bg.appendChild(o);
+  });
+  const saved=await slcListSaved();
+  saved.sort((a,b)=>(b.ts||0)-(a.ts||0)).forEach(r=>{
+    const o=document.createElement('option');
+    o.value='saved:'+r.name; o.textContent=r.name;
+    sg.appendChild(o);
+  });
+  if(selectVal) $('slcPreset').value=selectVal;
+}
+async function onSlcPreset(val){
+  if(!window.KaliSlicer||!val) return;
+  if(val.startsWith('saved:')){
+    const name=val.slice(6);
+    const saved=await slcListSaved();
+    const rec=saved.find(r=>r.name===name);
+    if(!rec){ setKiriMsg('未找到收藏模型: '+name); return; }
+    $('slcDelBtn').style.display='';
+    slcLoadBuffer(rec.buf, rec.name);
+    setKiriMsg('已载入收藏模型: '+rec.name);
+    return;
+  }
+  const p=(window.KaliSlicer.PRESETS||[]).find(x=>x.id===val);
+  if(!p) return;
+  $('slcDelBtn').style.display='none';
+  $('sScale').value=100; $('sRotZ').value=0;
+  $('sTopBot').value=p.topBot;
+  $('sPat').value=p.pattern;
+  $('sNoz').value=p.nozzle;
+  if(p.rules) $('sRules').value=p.rules;
+  onSlcNozMode();
+  slcLoadBuffer(p.make(), p.file);
+  setKiriMsg(`已载入 ${p.name} — ${p.note}`);
+}
+async function slcSaveCurrent(){
+  if(!slcCurBuf){ setKiriMsg('当前没有可收藏的模型'); return; }
+  const defName=(slcCurName||'my_model.stl').replace(/\.(stl)$/i,'')+'.stl';
+  const raw=prompt('保存到本机浏览器模型库（断网可用），请输入名称：', defName);
+  if(!raw) return;
+  const name=raw.trim();
+  if(!name) return;
+  try{
+    await slcPutSaved(name, slcCurBuf);
+    await slcPopulatePresets('saved:'+name);
+    $('slcDelBtn').style.display='';
+    setKiriMsg('已收藏到本机浏览器: '+name);
+  }catch(e){ setKiriMsg('收藏失败: '+e.message); }
+}
+async function slcDelSaved(){
+  const val=$('slcPreset').value||'';
+  if(!val.startsWith('saved:')) return;
+  const name=val.slice(6);
+  if(!confirm(`删除收藏模型「${name}」？`)) return;
+  try{
+    await slcRemoveSaved(name);
+    await slcPopulatePresets('insole_100');
+    await onSlcPreset('insole_100');
+  }catch(e){ setKiriMsg('删除失败: '+e.message); }
+}
+function slcLoadBuffer(buf, name){
+  if(!window.KaliSlicer) return;
+  try{
+    slcCurBuf=buf; slcCurName=name||'model.stl';
+    slcRawMesh=window.KaliSlicer.parseSTL(buf);
+    if(!slcRawMesh.count){ setKiriMsg('未识别到有效三角形，请检查 STL 文件'); return; }
+    slcResult=null;
+    $('kFname').value=sanitizeGcodeName(name||'slice_job');
+    slcApplyTransform();
+    slcViewMode('mesh');
+    setKiriMsg(`已载入模型: ${name} (${slcRawMesh.count} 三角面)`);
+  }catch(e){ setKiriMsg('解析 STL 失败: '+e.message); }
+}
+function slcLoadInsole(){ $('slcPreset').value='insole_100'; onSlcPreset('insole_100'); }
+function slcLoadTestCube(){ $('slcPreset').value='cube_20'; onSlcPreset('cube_20'); }
+function slcApplyTransform(){
+  if(!slcRawMesh || !window.KaliSlicer) return;
+  slcMesh=window.KaliSlicer.transformMesh(slcRawMesh,{
+    scalePct:parseFloat($('sScale').value)||100,
+    rotZDeg:parseFloat($('sRotZ').value)||0,
+    bedW:300, bedD:300
+  });
+  const b=slcMesh.bounds;
+  $('stDim').textContent=`${b.sizeX.toFixed(1)}×${b.sizeY.toFixed(1)}×${b.sizeZ.toFixed(1)}`;
+  if(slcViewer) slcViewer.setMesh(slcMesh);
+}
+function onSlcFile(input){
+  const f=input.files && input.files[0]; input.value='';
+  if(!f) return;
+  f.arrayBuffer().then(buf=>slcLoadBuffer(buf, f.name));
+}
+function onSlcDrop(e){
+  e.preventDefault(); $('slcDrop').classList.remove('over');
+  const f=e.dataTransfer.files && e.dataTransfer.files[0];
+  if(!f) return;
+  f.arrayBuffer().then(buf=>slcLoadBuffer(buf, f.name));
+}
+function slcViewMode(m){
+  $('slcVMesh').classList.toggle('active', m==='mesh');
+  $('slcVPath').classList.toggle('active', m==='path');
+  if(slcViewer) slcViewer.setMode(m);
+}
+function onSlcLayer(v){
+  const n=parseInt(v,10)||0;
+  const max=slcResult?slcResult.stats.layers:0;
+  $('sLayerLbl').textContent=`${max?(n+1):0} / ${max}`;
+  if(slcViewer) slcViewer.setMaxLayer(n);
+}
+function onSlcSingleLayer(on){ if(slcViewer) slcViewer.setSingleLayer(on); }
+function onSlcParamChange(){
+  if(!slcMesh || !slcResult) return;
+  if(slcResult.stats.layers > 150){
+    setKiriMsg('参数已修改，请点击「开始切片」更新刀路');
+    return;
+  }
+  clearTimeout(slcTimer);
+  slcTimer = setTimeout(()=>{ if(!slcBusy) runSlice(false,false); }, 180);
+}
+function onSlcNozMode(){
+  const dual=$('sNoz').value==='DUAL';
+  $('sDualBox').style.display=dual?'flex':'none';
+  if(window.KaliSlicer) $('sStartG').value=window.KaliSlicer.defaultStartGcode(dual);
+}
+function resetStartGcode(){
+  if(!window.KaliSlicer) return;
+  $('sStartG').value=window.KaliSlicer.defaultStartGcode($('sNoz').value==='DUAL');
+}
+function getSliceCfg(){
+  const mode=$('sNoz').value||'T0';
+  const dual=(mode==='DUAL');
+  const tb=parseInt($('sTopBot').value,10);
+  const pg=parseFloat($('sPurge').value);
+  const spg=parseFloat($('sSwapPurge').value);
+  const t0=parseInt($('sTemp').value,10)||200;
+  const t1=parseInt($('sTemp1').value,10)||t0;
+  return {
+    nozzle:dual?'T0':mode,
+    dualMode:dual,
+    layerRules:dual?($('sRules').value||''):'',
+    layerH:parseFloat($('sLayerH').value)||0.2,
+    firstLayerH:parseFloat($('sLayerH').value)||0.2,
+    lineW:parseFloat($('sLineW').value)||0.4,
+    walls:parseInt($('sWalls').value,10)||2,
+    topLayers:isNaN(tb)?3:tb,
+    bottomLayers:isNaN(tb)?3:tb,
+    infillPct:parseInt($('sInfill').value,10)||0,
+    infillPattern:$('sPat').value||'gyroid',
+    hotendTemp:t0,
+    hotendTemp1:dual?t1:t0,
+    bedTemp:parseInt($('sBed').value,10)||60,
+    printSpeed:parseInt($('sSpd').value,10)||50,
+    fanPct:parseInt($('sFan').value,10)||0,
+    purgeLen:isNaN(pg)?12:pg,
+    swapPurgeLen:isNaN(spg)?8:spg,
+    startGcode:$('sStartG').value||'',
+    skirt:$('sSkirt').checked,
+    fwRetract:$('sFwRet').checked
+  };
+}
+async function runSlice(upload, autoPrint){
+  if(!window.KaliSlicer || !slcMesh){ setKiriMsg('请先导入 STL 模型'); return; }
+  if(slcBusy) return;
+  if(autoPrint && (curPrinting||curPaused)){
+    setKiriMsg('打印机正在运行/暂停，已拦截自动开打（请先停止当前任务）'); return;
+  }
+  if(upload && !curSdMounted){
+    setKiriMsg('主板未检测到 TF 卡，请先插卡后再上传'); return;
+  }
+  slcBusy=true;
+  $('kProg').style.width='0%';
+  setKiriMsg('开始切片...');
+  try{
+    slcResult=await window.KaliSlicer.sliceMeshAsync(slcMesh, getSliceCfg(), (pct,msg)=>{
+      $('kProg').style.width=pct+'%';
+      setKiriMsg(msg);
+    });
+    const st=slcResult.stats;
+    $('stLay').textContent=`${st.layers} (${st.t0Layers}/${st.t1Layers}/${st.swapCount})`;
+    $('stFil').textContent=st.swapCount>0?`T0:${st.t0M} T1:${st.t1M}m`:`${st.filamentM}m (${st.weightG}g)`;
+    $('stTime').textContent=`${st.timeMin} 分钟`;
+    const rg=$('sLayerRange');
+    rg.max=Math.max(0,st.layers-1);
+    rg.value=rg.max;
+    $('sLayerLbl').textContent=`${st.layers} / ${st.layers}`;
+    if(slcViewer){
+      slcViewer.setSingleLayer($('sSingleL').checked);
+      slcViewer.setPaths(slcResult.previewLayers);
+      slcViewMode('path');
+    }
+    $('kProg').style.width='100%';
+    setKiriMsg(`切片完成: ${st.layers} 层 · ${(st.bytes/1024).toFixed(1)} KB · 预计 ${st.timeMin} 分钟`);
+    addLog(`> 离线切片完成: ${st.layers} 层, ${(st.bytes/1024).toFixed(1)} KB`);
+    if(upload){
+      const fn=sanitizeGcodeName($('kFname').value);
+      $('kFname').value=fn;
+      uploadGcodeBlob(slcResult.gcode, fn, autoPrint);
+    }
+  }catch(e){ setKiriMsg('切片失败: '+e.message); }
+  finally{ slcBusy=false; }
+}
+function downloadSliced(){
+  if(!slcResult || !slcResult.gcode){ setKiriMsg('请先点击「开始切片」'); return; }
+  const fn=sanitizeGcodeName($('kFname').value);
+  const blob=new Blob([slcResult.gcode],{type:'text/plain'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=fn;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
+  setKiriMsg(`已下载 ${fn}`);
+}
+function uploadGcodeBlob(gcodeText, fname, autoPrint){
+  const blob=(gcodeText instanceof Blob)?gcodeText:new Blob([gcodeText],{type:'text/plain'});
+  const fd=new FormData();
+  fd.append('file', blob, fname);
+  const xhr=new XMLHttpRequest();
+  xhr.open('POST', `/upload?size=${blob.size}${autoPrint?'&print=1':''}`, true);
+  xhr.upload.onprogress=e=>{
+    if(e.lengthComputable){
+      const p=Math.round(e.loaded*100/e.total);
+      $('kProg').style.width=p+'%';
+      setKiriMsg(`正在上传 ${fname}: ${p}% (${Math.round(e.loaded/1024)}/${Math.round(e.total/1024)} KB)`);
+    }
+  };
+  xhr.onload=()=>{
+    if(xhr.status===200){
+      $('kProg').style.width='100%';
+      addLog(`< 切片上传完成: ${fname} (${blob.size} bytes)`);
+      loadFiles();
+      if(autoPrint){
+        if(curPrinting||curPaused){
+          setKiriMsg(`已上传 ${fname}，但打印机正在运行/暂停，未自动开打`);
+        }else{
+          setKiriMsg(`已上传 ${fname}，正在启动打印...`);
+          startPrint(fname);
+        }
+      }else{
+        setKiriMsg(`上传完成: ${fname} (${(blob.size/1024).toFixed(1)} KB) — 已写入主板 SD 卡`);
+      }
+    }else{ setKiriMsg(`上传失败: HTTP ${xhr.status}`); }
+  };
+  xhr.onerror=()=>{setKiriMsg('上传失败：网络中断');};
+  setKiriMsg(`开始写入主板 SD 卡: ${fname} (${(blob.size/1024).toFixed(1)} KB)...`);
+  xhr.send(fd);
+}
+
+async function poll(){
+  try{
+    const r=await fetch('/status');
+    const txt=(await r.text()).trim();
+    const a=txt.split('|');
+    if(a.length>=26){
+      $('cDot').className='dot on';$('cTxt').textContent='在线';
+      $('cX').textContent=parseFloat(a[0]).toFixed(1);
+      $('cY').textContent=parseFloat(a[1]).toFixed(1);
+      $('cZ').textContent=parseFloat(a[2]).toFixed(1);
+      const t0c=parseFloat(a[4])||0, t1c=parseFloat(a[6])||0, bdc=parseFloat(a[8])||0;
+      $('t0C').textContent=t0c.toFixed(1);
+      $('t1C').textContent=t1c.toFixed(1);
+      $('bdC').textContent=bdc.toFixed(1);
+      $('t0S').textContent=Math.round(parseFloat(a[3])||0);
+      $('t1S').textContent=Math.round(parseFloat(a[5])||0);
+      $('bdS').textContent=Math.round(parseFloat(a[7])||0);
+      const pct=parseInt(a[9],10)||0;
+      $('jobPct').textContent=pct+'%';
+      $('jobBar').style.width=pct+'%';
+      $('spdV').textContent=(parseInt(a[10],10)||100)+'%';
+      $('fanV').textContent=(parseInt(a[14],10)||0)+'%';
+      curPrinting=(a[11]==='1');
+      curPaused=(a[12]==='1');
+      curSdMounted=(a[22]==='1');
+      $('prSt').textContent=curPrinting?'打印中':(curPaused?'已暂停':'空闲');
+      $('btnT0').className=a[13]==='0'?'active':'';
+      $('btnT1').className=a[13]==='1'?'active':'';
+      $('sdSt').textContent=curSdMounted?'已挂载':'未挂载';
+      const e0=parseFloat(a[24])||395, e1=parseFloat(a[25])||395;
+      $('e0Cur').textContent=e0.toFixed(2);
+      $('e1Cur').textContent=e1.toFixed(2);
+      if(!eInit){
+        $('e0In').value=e0.toFixed(2);$('e1In').value=e1.toFixed(2);
+        $('cM92E0').value=e0.toFixed(2);$('cM92E1').value=e1.toFixed(2);
+        eInit=true;
+      }
+      hist.t0.push(t0c);hist.t1.push(t1c);hist.bd.push(bdc);
+      if(hist.t0.length>MAXP){hist.t0.shift();hist.t1.shift();hist.bd.shift();}
+      drawChart();
+    }
+  }catch(e){
+    $('cDot').className='dot err';$('cTxt').textContent='离线';
+  }
+}
+addLog('KaliOS Web Console 就绪');
+poll();pollConsole();setInterval(()=>{poll();pollConsole();},1200);
+</script>
+</body>
+</html>
