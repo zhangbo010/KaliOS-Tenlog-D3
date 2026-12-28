@@ -55,6 +55,7 @@ static inline void wifi_nss_low()  { PORT_ResetBits(SPI1_NSS_PORT, SPI1_NSS_PIN)
 
 static uint8_t spi_tx[WIFI_BUFFER_SIZE];
 static uint8_t spi_rx[WIFI_BUFFER_SIZE];
+static uint8_t sd_align_buf[1024] __attribute__((aligned(4)));
 static uint8_t wifi_status[WIFI_MSG_LENGTH];
 
 static bool     wifi_inited = false;
@@ -330,7 +331,7 @@ static void handle_rx_packet() {
     }
     char rbuf[240];
     if (strncmp(cmd, "M115", 4) == 0) {
-      snprintf(rbuf, sizeof(rbuf), "Marlin 2.1.3 (%s %s) TENLOG D3 IDEX V12 [DIRECT_UART1+FIXEDFMT+BEEP+TLCFG+NOMOVE_T+SD03]", __DATE__, __TIME__);
+      snprintf(rbuf, sizeof(rbuf), "Marlin 2.1.3 (%s %s) TENLOG D3 IDEX V13 [DIRECT_UART1+FIXEDFMT+BEEP+TLCFG+NOMOVE_T+SD03+SDACK]", __DATE__, __TIME__);
       wifi_queue_reply(rbuf);
     } else if (strncmp(cmd, "TL_CFG", 6) == 0) {
       const uint8_t part = (cmd[6] == ' ' && cmd[7] == '2') ? 2 : 1;
@@ -410,7 +411,8 @@ static void handle_rx_packet() {
       }
 
       is_ota_firmware = (strcasecmp(fname, "firmware.bin") == 0 || strcasecmp(fname, "ota.bin") == 0);
-      card.cdup();
+      if (card.isFileOpen()) card.closefile();
+      card.cdroot();
       if (is_ota_firmware) {
         // Ensure /user directory exists and write /user/firmware.bin for HC32 bootloader
         card.cd("user");
@@ -424,16 +426,11 @@ static void handle_rx_packet() {
     #endif
   }
   else if (code == 0x0A) {
-    // Receive file data block
+    // Receive file data block (V13 idempotent stop-and-wait ACK + 4-byte aligned SDIO buffer)
     #if ENABLED(SDSUPPORT)
       if (file_writing) {
-        block_count++;
         recv_block_id = ((uint32_t)ret[0] << 16) | ((uint32_t)ret[1] << 8) | ret[2];
-        if (recv_block_id > 3 && (recv_block_id - old_block_id != 1) && resend_block_id == 0) {
-          resend_block_id = old_block_id + 1;
-        } else if (recv_block_id == resend_block_id && resend_block_id > 0) {
-          resend_block_id = 0;
-        } else if (resend_block_id == 0) {
+        if (recv_block_id == old_block_id + 1) {
           uint16_t wlen = WIFI_FILE_DATA_LENGTH;
           if (is_ota_firmware) {
             if (ota_total_size > 0) {
@@ -445,11 +442,17 @@ static void handle_rx_packet() {
             while (wlen > 0 && ret[4 + wlen - 1] == 0x00) wlen--;
           }
           if (wlen > 0) {
-            card.write((uint8_t *)&ret[4], wlen);
-            ota_bytes_written += wlen;
+            memcpy(sd_align_buf, &ret[4], wlen);
+            if (card.write(sd_align_buf, wlen) == (int16_t)wlen) {
+              ota_bytes_written += wlen;
+              old_block_id = recv_block_id;
+              block_count++;
+            }
+          } else {
+            old_block_id = recv_block_id;
           }
-          old_block_id = recv_block_id;
         }
+        // Duplicate recv_block_id <= old_block_id is silently ignored (idempotent!)
       }
     #endif
   }
@@ -470,7 +473,7 @@ static void handle_rx_packet() {
             wifi_queue_reply("OTA ERR: size mismatch, aborted safely");
           }
         }
-        card.cdup();
+        card.cdroot();
       }
     #endif
     file_writing = false;
@@ -483,10 +486,12 @@ static void handle_rx_packet() {
     #if ENABLED(SDSUPPORT)
       if (!card.isMounted()) card.mount();
       if (card.isMounted()) {
+        card.cdroot();
         size_t pos = 0;
         const uint16_t total = card.get_num_items();
         uint8_t added = 0;
         for (uint16_t i = 0; i < total && added < 16; i++) {
+          card.filename[0] = '\0';
           card.selectFileByIndex(i);
           if (card.flag.filenameIsDir || !card.filename[0]) continue;
           const int n = snprintf(wifi_files_buf + pos, sizeof(wifi_files_buf) - pos, "%s:0\n", card.filename);
@@ -515,9 +520,11 @@ static void wifi_tx_frame(uint8_t control_code) {
   } else if (control_code == 0x07) {
     memcpy(&spi_tx[3], wifi_status, WIFI_MSG_LENGTH);
   } else if (control_code == 0x0C) {
-    spi_tx[3] = (uint8_t)(resend_block_id >> 16);
-    spi_tx[4] = (uint8_t)(resend_block_id >> 8);
-    spi_tx[5] = (uint8_t)(resend_block_id & 0xFF);
+    spi_tx[3] = (uint8_t)(old_block_id >> 16);
+    spi_tx[4] = (uint8_t)(old_block_id >> 8);
+    spi_tx[5] = (uint8_t)(old_block_id & 0xFF);
+    spi_tx[6] = 0xA5; // V13 SDACK protocol marker
+    spi_tx[7] = file_writing ? 1 : 0;
   }
 
   uint32_t sum = 0;
@@ -539,9 +546,9 @@ void tl_esp32_idle() {
 
   if (file_uploading) {
     const millis_t now = millis();
-    if (now - last_wifi_ms < 5) return;
-    last_wifi_ms = now;
+    if (now - last_wifi_ms < 12) return;
     wifi_tx_frame(0x0C);
+    last_wifi_ms = millis(); // pace AFTER SDIO write finishes!
     return;
   }
 

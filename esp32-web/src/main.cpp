@@ -47,7 +47,7 @@ static bool gcode_q_pop(String &out) {
 }
 
 static String   file_list_raw = "";
-static bool     req_file_list = false;
+static uint8_t  req_file_list_retries = 0;
 static String   del_file_name = "";
 
 struct FileRec { String name; uint32_t size; };
@@ -139,6 +139,10 @@ static void remove_recorded_file(const String &name) {
 }
 
 static volatile bool spi_upload_start = false;
+static uint8_t       spi_upload_start_wait = 0;
+static volatile bool spi_upload_acked = false;
+static volatile bool spi_upload_failed = false;
+static String        spi_upload_fail_reason = "";
 static String        spi_upload_name = "";
 static uint32_t      spi_upload_total = 0;
 static uint32_t      spi_upload_sent = 0;
@@ -148,11 +152,32 @@ static uint16_t      spi_chunk_len = 0;
 static uint8_t       spi_chunk_buf[1016];
 static volatile bool spi_upload_end_pending = false;
 static volatile bool spi_uploading_now = false;
+static volatile uint32_t spi_acked_block = 0;
+static volatile bool     spi_upload_v13 = false;
+static volatile bool     spi_upload_file_ok = false;
+static uint32_t          spi_last_sent_chunk = 0;
+static uint32_t          dbg_chunk_retries = 0;
 
 static uint32_t dbg_rx_total = 0;
 static uint32_t dbg_rx_valid = 0;
 static uint32_t dbg_rx_bad = 0;
 static uint32_t dbg_rx_0d = 0;
+static uint32_t dbg_tx_07 = 0;
+static uint32_t dbg_tx_03 = 0;
+static uint32_t dbg_rx_03 = 0;
+static uint32_t dbg_tx_09 = 0;
+static uint32_t dbg_tx_0a = 0;
+static uint32_t dbg_tx_0b = 0;
+static uint32_t dbg_rx_0c = 0;
+static uint32_t dbg_last_resend = 0;
+static uint32_t dbg_spi_tmo = 0;
+static uint8_t  armed_tx_code = 0;
+static bool     armed_gcode_sent = false;
+static bool     armed_del_sent = false;
+static bool     armed_files_sent = false;
+static bool     armed_start_sent = false;
+static bool     armed_chunk_sent = false;
+static bool     armed_end_sent = false;
 static uint8_t  dbg_last_code = 0;
 static uint8_t  dbg_bus_idx = 0;
 
@@ -174,9 +199,21 @@ static void finalize_tx_frame(uint8_t code) {
   spi_tx_buf[WIFI_BUFFER_SIZE - 1] = (uint8_t)(sum & 0xFF);
 }
 
+static bool is_readonly_query(const String &cmd) {
+  return cmd.startsWith("M115") || cmd.startsWith("M119") ||
+         cmd.startsWith("TL_CFG") || cmd.startsWith("M503");
+}
+
 static void prepare_next_tx() {
   memset(spi_tx_buf, 0, WIFI_BUFFER_SIZE);
-  if (spi_upload_start) {
+  armed_tx_code = 0;
+  armed_gcode_sent = false;
+  armed_del_sent = false;
+  armed_files_sent = false;
+  armed_start_sent = false;
+  armed_chunk_sent = false;
+  armed_end_sent = false;
+  if (spi_upload_start && spi_upload_start_wait == 0) {
     uint8_t nlen = (uint8_t)min((size_t)spi_upload_name.length(), (size_t)32);
     uint8_t *ret = &spi_tx_buf[3];
     ret[0] = nlen;
@@ -187,7 +224,20 @@ static void prepare_next_tx() {
     ret[4 + nlen] = (spi_upload_total >> 16) & 0xFF;
     ret[5 + nlen] = (spi_upload_total >> 8) & 0xFF;
     ret[6 + nlen] = spi_upload_total & 0xFF;
+    armed_start_sent = true;
+    armed_tx_code = 0x09;
     finalize_tx_frame(0x09);
+  } else if (spi_upload_start && spi_upload_start_wait > 0) {
+    spi_upload_start_wait--;
+    if (WiFi.status() == WL_CONNECTED) {
+      String ip = WiFi.localIP().toString();
+      memcpy(&spi_tx_buf[3], ip.c_str(), min((size_t)ip.length(), (size_t)30));
+      armed_tx_code = 0x06;
+      finalize_tx_frame(0x06);
+    } else {
+      armed_tx_code = 0x08;
+      finalize_tx_frame(0x08);
+    }
   } else if (spi_chunk_ready) {
     uint8_t *ret = &spi_tx_buf[3];
     ret[0] = (spi_chunk_id >> 16) & 0xFF;
@@ -195,53 +245,63 @@ static void prepare_next_tx() {
     ret[2] = spi_chunk_id & 0xFF;
     ret[3] = 0;
     memcpy(&ret[4], spi_chunk_buf, spi_chunk_len);
+    armed_chunk_sent = true;
+    armed_tx_code = 0x0A;
     finalize_tx_frame(0x0A);
-    spi_chunk_ready = false;
   } else if (spi_upload_end_pending || (!spi_uploading_now && !spi_upload_start && !spi_chunk_ready && dbg_last_code == 0x0C)) {
-    spi_upload_end_pending = false;
+    armed_end_sent = true;
+    armed_tx_code = 0x0B;
     finalize_tx_frame(0x0B);
   } else if (!spi_uploading_now && (has_pending_gcode || gq_cnt > 0)) {
     if (!has_pending_gcode && gcode_q_pop(pending_gcode)) {
       has_pending_gcode = true;
       gcode_cmd_seq++;
-      gcode_retries = 3;
+      gcode_retries = 12;
       gcode_wait_frames = 0;
     }
     if (has_pending_gcode && gcode_retries > 0 && gcode_wait_frames == 0) {
-      String framed = pending_gcode + " ;#" + String(gcode_cmd_seq);
+      String framed = is_readonly_query(pending_gcode)
+        ? pending_gcode
+        : ("#" + String(gcode_cmd_seq) + ":" + pending_gcode);
       size_t n = min((size_t)framed.length(), (size_t)(WIFI_MSG_LENGTH - 1));
       memcpy(&spi_tx_buf[3], framed.c_str(), n);
-      if (gcode_retries == 3) push_console("SPI 发送: " + pending_gcode);
-      gcode_retries--;
-      gcode_wait_frames = 2;
-      if (gcode_retries == 0) has_pending_gcode = false;
+      armed_gcode_sent = true;
+      armed_tx_code = 0x07;
       finalize_tx_frame(0x07);
     } else if (gcode_wait_frames > 0) {
       gcode_wait_frames--;
       if (WiFi.status() == WL_CONNECTED) {
         String ip = WiFi.localIP().toString();
         memcpy(&spi_tx_buf[3], ip.c_str(), min((size_t)ip.length(), (size_t)30));
+        armed_tx_code = 0x06;
         finalize_tx_frame(0x06);
       } else {
+        armed_tx_code = 0x08;
         finalize_tx_frame(0x08);
       }
     } else {
+      armed_tx_code = 0x08;
       finalize_tx_frame(0x08);
     }
   } else if (del_file_name.length() > 0 && !spi_uploading_now) {
-    String cmd = "M30 " + del_file_name;
-    del_file_name = "";
+    String dp = del_file_name.startsWith("/") ? del_file_name : ("/" + del_file_name);
+    String cmd = "M30 " + dp;
     memcpy(&spi_tx_buf[3], cmd.c_str(), min((size_t)cmd.length(), (size_t)120));
+    armed_del_sent = true;
+    armed_tx_code = 0x07;
     finalize_tx_frame(0x07);
-  } else if (req_file_list && !spi_uploading_now) {
-    req_file_list = false;
+  } else if (req_file_list_retries > 0 && !spi_uploading_now) {
+    armed_files_sent = true;
+    armed_tx_code = 0x03;
     finalize_tx_frame(0x03);
   } else if (WiFi.status() == WL_CONNECTED) {
     if (gcode_wait_frames > 0) gcode_wait_frames--;
     String ip = WiFi.localIP().toString();
     memcpy(&spi_tx_buf[3], ip.c_str(), min((size_t)ip.length(), (size_t)30));
+    armed_tx_code = 0x06;
     finalize_tx_frame(0x06);
   } else {
+    armed_tx_code = 0x08;
     finalize_tx_frame(0x08);
   }
 }
@@ -264,11 +324,11 @@ static void init_spi_bus(uint8_t idx) {
   spi_slave_interface_config_t slvcfg = {};
   slvcfg.mode = 0;
   slvcfg.spics_io_num = cs;
-  slvcfg.queue_size = 2;
+  slvcfg.queue_size = 1;
 
   gpio_set_direction((gpio_num_t)cs, GPIO_MODE_INPUT);
   gpio_set_pull_mode((gpio_num_t)mosi, GPIO_PULLUP_ONLY);
-  gpio_set_pull_mode((gpio_num_t)sclk, GPIO_PULLUP_ONLY);
+  gpio_set_pull_mode((gpio_num_t)sclk, GPIO_PULLDOWN_ONLY);
   gpio_set_pull_mode((gpio_num_t)cs, GPIO_PULLUP_ONLY);
   uint32_t t0 = millis();
   while (gpio_get_level((gpio_num_t)cs) == 0 && millis() - t0 < 50) delay(1);
@@ -287,15 +347,48 @@ static void spi_slave_task(void *arg) {
     prepare_next_tx();
     xSemaphoreGive(spi_mutex);
 
-    memset(spi_rx_buf, 0, WIFI_BUFFER_SIZE);
-    spi_slave_transaction_t t = {};
-    t.length = WIFI_BUFFER_SIZE * 8;
-    t.tx_buffer = spi_tx_buf;
-    t.rx_buffer = spi_rx_buf;
+    static spi_slave_transaction_t spi_trans;
+    memset(&spi_trans, 0, sizeof(spi_trans));
+    spi_trans.length = WIFI_BUFFER_SIZE * 8;
+    spi_trans.tx_buffer = spi_tx_buf;
+    spi_trans.rx_buffer = spi_rx_buf;
 
-    esp_err_t ret = spi_slave_transmit(host, &t, pdMS_TO_TICKS(600));
-    if (ret == ESP_OK) {
+    esp_err_t ret = spi_slave_transmit(host, &spi_trans, portMAX_DELAY);
+    if (ret != ESP_OK) {
+      dbg_spi_tmo++;
+    } else {
       dbg_rx_total++;
+      // Advance retry/ACK state ONLY after spi_slave_transmit actually completed
+      xSemaphoreTake(spi_mutex, portMAX_DELAY);
+      if (armed_start_sent) {
+        dbg_tx_09++;
+        spi_upload_start_wait = 4;
+      } else if (armed_chunk_sent) {
+        dbg_tx_0a++;
+        if (spi_upload_v13) {
+          if (spi_last_sent_chunk == spi_chunk_id) dbg_chunk_retries++;
+          spi_last_sent_chunk = spi_chunk_id;
+          // Keep spi_chunk_ready = true until Marlin V13 ACKs acked >= spi_chunk_id via 0x0C!
+        } else {
+          spi_chunk_ready = false;
+        }
+      } else if (armed_end_sent) {
+        dbg_tx_0b++;
+        spi_upload_end_pending = false;
+      } else if (armed_gcode_sent) {
+        dbg_tx_07++;
+        if (gcode_retries == 12) push_console("SPI 发送: " + pending_gcode);
+        if (gcode_retries > 0) gcode_retries--;
+        gcode_wait_frames = 1;
+        if (gcode_retries == 0) has_pending_gcode = false;
+      } else if (armed_del_sent) {
+        dbg_tx_07++;
+        del_file_name = "";
+      } else if (armed_files_sent) {
+        dbg_tx_03++;
+        if (req_file_list_retries > 0) req_file_list_retries--;
+      }
+      xSemaphoreGive(spi_mutex);
       bool frame_ok = false;
       if (spi_rx_buf[0] == 0xFF && spi_rx_buf[1] == 0xFF) {
         uint32_t sum = 0;
@@ -343,15 +436,32 @@ static void spi_slave_task(void *arg) {
             gcode_wait_frames = 0;
             xSemaphoreGive(spi_mutex);
           } else if (code == 0x0C) {
+            dbg_rx_0c++;
+            uint32_t v = ((uint32_t)spi_rx_buf[3] << 16) | ((uint32_t)spi_rx_buf[4] << 8) | spi_rx_buf[5];
+            dbg_last_resend = v;
             xSemaphoreTake(spi_mutex, portMAX_DELAY);
             spi_upload_start = false;
+            spi_upload_start_wait = 0;
+            spi_upload_acked = true;
+            if (spi_rx_buf[6] == 0xA5) {
+              spi_upload_v13 = true;
+              spi_upload_file_ok = (spi_rx_buf[7] == 1);
+              spi_acked_block = v;
+              if (spi_chunk_ready && v >= spi_chunk_id) {
+                spi_chunk_ready = false;
+              }
+            } else {
+              spi_upload_v13 = false;
+            }
             xSemaphoreGive(spi_mutex);
           } else if (code == 0x03) {
+            dbg_rx_03++;
             char fl[512];
             memcpy(fl, &spi_rx_buf[3], 511);
             fl[511] = 0;
             xSemaphoreTake(spi_mutex, portMAX_DELAY);
             file_list_raw = String(fl);
+            req_file_list_retries = 0;
             xSemaphoreGive(spi_mutex);
           } else if (code == 0x07) {
             const uint8_t *r = &spi_rx_buf[3];
@@ -461,7 +571,7 @@ static void handleFiles() {
     xSemaphoreGive(spi_mutex);
   }
   xSemaphoreTake(spi_mutex, portMAX_DELAY);
-  req_file_list = true;
+  req_file_list_retries = 8;
   // Build deduplicated JSON array: prefer known uploaded sizes in file_recs[], append any extra SD entries from file_list_raw
   String json = "[";
   bool first = true;
@@ -487,6 +597,7 @@ static void handleFiles() {
     if (!line.length()) continue;
     int col = line.indexOf(':');
     String nm = (col > 0) ? line.substring(0, col) : line;
+    if (nm.indexOf('.') < 0) continue; // skip directory names like USER
     uint32_t sz = (col > 0) ? (uint32_t)line.substring(col + 1).toInt() : 0;
     bool dup = false;
     for (int i = 0; i < file_rec_count; i++) {
@@ -495,6 +606,14 @@ static void handleFiles() {
     if (!dup) emit_item(nm, sz);
   }
   json += "]";
+  if (server.hasArg("raw")) {
+    String rawEsc = file_list_raw;
+    rawEsc.replace("\\", "\\\\");
+    rawEsc.replace("\"", "\\\"");
+    rawEsc.replace("\r", "");
+    rawEsc.replace("\n", "\\n");
+    json = "{\"sd_raw\":\"" + rawEsc + "\",\"nvs\":" + json + "}";
+  }
   xSemaphoreGive(spi_mutex);
   server.sendHeader("Cache-Control", "no-cache, no-store, must-revalidate");
   server.send(200, "application/json", json);
@@ -529,11 +648,12 @@ static void handleWifi() {
 
 static uint8_t  up_accum[1016];
 static uint16_t up_accum_len = 0;
+static uint16_t spi_upload_chunk_cap = 500;
 
 static bool flush_spi_chunk() {
   if (up_accum_len == 0) return true;
   uint32_t t0 = millis();
-  while (spi_chunk_ready && millis() - t0 < 5000) { delay(2); }
+  while (spi_chunk_ready && millis() - t0 < 10000) { delay(2); }
   if (spi_chunk_ready) return false;
   xSemaphoreTake(spi_mutex, portMAX_DELAY);
   spi_chunk_id++;
@@ -543,13 +663,20 @@ static bool flush_spi_chunk() {
   spi_chunk_ready = true;
   xSemaphoreGive(spi_mutex);
   up_accum_len = 0;
-  // Wait for SPI task to send this block before accepting next
+  // Wait for Marlin V13 stop-and-wait ACK (acked >= spi_chunk_id) before accepting next chunk
   t0 = millis();
-  while (spi_chunk_ready && millis() - t0 < 5000) { delay(2); }
+  while (spi_chunk_ready && millis() - t0 < 10000) { delay(2); }
   return !spi_chunk_ready;
 }
 
 static void handleUploadDone() {
+  if (spi_upload_failed || !spi_upload_acked) {
+    String why = spi_upload_fail_reason.length() ? spi_upload_fail_reason : "0x09 start not acknowledged";
+    String msg = "上传失败: " + spi_upload_name + " (" + why + ")";
+    push_console(msg);
+    server.send(500, "text/plain; charset=utf-8", msg);
+    return;
+  }
   String msg = "上传完成: " + spi_upload_name + " (" + String(spi_upload_sent) + " bytes)";
   push_console(msg);
   server.send(200, "text/plain; charset=utf-8", msg);
@@ -566,33 +693,94 @@ static void handleUploadData() {
     spi_chunk_id = 0;
     spi_chunk_ready = false;
     spi_upload_end_pending = false;
+    spi_upload_start_wait = 0;
+    spi_upload_acked = false;
+    spi_upload_failed = false;
+    spi_upload_fail_reason = "";
     spi_uploading_now = true;
     spi_upload_start = true;
+    // V13 uses a 4-byte aligned SDIO bounce buffer so full 1016 B chunks are safe for all files
+    spi_upload_chunk_cap = 1016;
     up_accum_len = 0;
+    spi_acked_block = 0;
+    spi_upload_v13 = false;
+    spi_upload_file_ok = false;
+    spi_last_sent_chunk = 0;
+    dbg_chunk_retries = 0;
+    dbg_tx_09 = 0;
+    dbg_tx_0a = 0;
+    dbg_tx_0b = 0;
+    dbg_rx_0c = 0;
+    dbg_last_resend = 0;
     xSemaphoreGive(spi_mutex);
     push_console("开始传输到主板SD: " + fn);
-    // Wait up to 3s for Marlin to acknowledge with 0x0C!
+    // Wait up to 3.5s for Marlin to acknowledge 0x09 with 0x0C!
     uint32_t t0 = millis();
-    while (spi_upload_start && millis() - t0 < 3000) { delay(10); }
+    while (spi_upload_start && !spi_upload_acked && millis() - t0 < 3500) { delay(10); }
+    if (!spi_upload_acked) {
+      xSemaphoreTake(spi_mutex, portMAX_DELAY);
+      spi_upload_start = false;
+      spi_upload_start_wait = 0;
+      spi_uploading_now = false;
+      spi_upload_failed = true;
+      spi_upload_fail_reason = "0x09 start ACK timeout";
+      xSemaphoreGive(spi_mutex);
+    } else if (!spi_upload_v13) {
+      xSemaphoreTake(spi_mutex, portMAX_DELAY);
+      spi_uploading_now = false;
+      spi_upload_failed = true;
+      spi_upload_fail_reason = "need Marlin V13 (SDACK)";
+      xSemaphoreGive(spi_mutex);
+    } else if (!spi_upload_file_ok) {
+      xSemaphoreTake(spi_mutex, portMAX_DELAY);
+      spi_uploading_now = false;
+      spi_upload_failed = true;
+      spi_upload_fail_reason = "Marlin failed to open SD file";
+      xSemaphoreGive(spi_mutex);
+    }
   } else if (up.status == UPLOAD_FILE_WRITE) {
+    if (spi_upload_failed) return;
     size_t pos = 0;
     while (pos < up.currentSize) {
-      size_t take = min((size_t)(1016 - up_accum_len), up.currentSize - pos);
+      size_t take = min((size_t)(spi_upload_chunk_cap - up_accum_len), up.currentSize - pos);
       memcpy(up_accum + up_accum_len, up.buf + pos, take);
       up_accum_len += take;
       pos += take;
       spi_upload_sent += take;
-      if (up_accum_len == 1016) flush_spi_chunk();
+      if (up_accum_len == spi_upload_chunk_cap) {
+        if (!flush_spi_chunk()) {
+          spi_upload_failed = true;
+          spi_upload_fail_reason = "chunk flush timeout";
+          return;
+        }
+      }
     }
   } else if (up.status == UPLOAD_FILE_END) {
-    flush_spi_chunk();
+    if (!spi_upload_failed && !flush_spi_chunk()) {
+      spi_upload_failed = true;
+      spi_upload_fail_reason = "final chunk flush timeout";
+    }
+    if (spi_upload_failed) {
+      xSemaphoreTake(spi_mutex, portMAX_DELAY);
+      spi_uploading_now = false;
+      spi_upload_end_pending = true; // ask Marlin to close partial handle safely
+      xSemaphoreGive(spi_mutex);
+      return;
+    }
     xSemaphoreTake(spi_mutex, portMAX_DELAY);
     spi_upload_end_pending = true;
     spi_uploading_now = false;
-    if (spi_upload_sent > 0) record_uploaded_file(spi_upload_name, spi_upload_sent);
     xSemaphoreGive(spi_mutex);
     uint32_t t0 = millis();
-    while (spi_upload_end_pending && millis() - t0 < 3000) { delay(10); }
+    while ((spi_upload_end_pending || dbg_last_code != 0x07) && millis() - t0 < 4000) { delay(10); }
+    if (spi_upload_end_pending) {
+      spi_upload_failed = true;
+      spi_upload_fail_reason = "0x0B end timeout";
+    } else if (spi_upload_acked && spi_upload_sent > 0) {
+      xSemaphoreTake(spi_mutex, portMAX_DELAY);
+      record_uploaded_file(spi_upload_name, spi_upload_sent);
+      xSemaphoreGive(spi_mutex);
+    }
   }
 }
 
@@ -634,7 +822,8 @@ void setup() {
     WiFi.softAP("KaliOS-D3-Setup", "12345678");
   }
 
-  xTaskCreatePinnedToCore(spi_slave_task, "spi_slv", 4096, nullptr, 2, nullptr, 1);
+  gcode_cmd_seq = (esp_random() & 0x7FFFFF) + 100;
+  xTaskCreatePinnedToCore(spi_slave_task, "spi_slv", 4096, nullptr, 3, nullptr, 1);
 
   server.on("/", HTTP_GET, handleRoot);
   server.on("/slicer.js", HTTP_GET, handleSlicerJs);
@@ -642,7 +831,7 @@ void setup() {
   server.on("/console", HTTP_GET, handleConsole);
   server.on("/files", HTTP_GET, handleFiles);
   server.on("/wifi", HTTP_ANY, handleWifi);
-  server.on("/debug", HTTP_GET, [](){ char b[240]; snprintf(b, sizeof(b), "rx_tot=%lu rx_ok=%lu bad=%lu r0d=%lu code=0x%02X up_s=%d up_n=%d seq=%lu", (unsigned long)dbg_rx_total, (unsigned long)dbg_rx_valid, (unsigned long)dbg_rx_bad, (unsigned long)dbg_rx_0d, dbg_last_code, (int)spi_upload_start, (int)spi_uploading_now, (unsigned long)gcode_cmd_seq); server.send(200, "text/plain", b); });
+  server.on("/debug", HTTP_GET, [](){ char b[400]; snprintf(b, sizeof(b), "rx_tot=%lu rx_ok=%lu bad=%lu r0d=%lu code=0x%02X up_s=%d up_n=%d seq=%lu tx07=%lu tx03=%lu r03=%lu tmo=%lu tx09=%lu tx0a=%lu tx0b=%lu r0c=%lu ack=%lu cret=%lu v13=%d", (unsigned long)dbg_rx_total, (unsigned long)dbg_rx_valid, (unsigned long)dbg_rx_bad, (unsigned long)dbg_rx_0d, dbg_last_code, (int)spi_upload_start, (int)spi_uploading_now, (unsigned long)gcode_cmd_seq, (unsigned long)dbg_tx_07, (unsigned long)dbg_tx_03, (unsigned long)dbg_rx_03, (unsigned long)dbg_spi_tmo, (unsigned long)dbg_tx_09, (unsigned long)dbg_tx_0a, (unsigned long)dbg_tx_0b, (unsigned long)dbg_rx_0c, (unsigned long)spi_acked_block, (unsigned long)dbg_chunk_retries, (int)spi_upload_v13); server.send(200, "text/plain", b); });
   server.on("/reboot", HTTP_GET, [](){ server.send(200, "text/plain", "Rebooting..."); delay(200); ESP.restart(); });
   server.on("/upload", HTTP_POST, handleUploadDone, handleUploadData);
   server.on("/update", HTTP_POST, handleUpdateDone, handleUpdateUpload);
