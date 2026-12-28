@@ -1,0 +1,28 @@
+if(move.vStep.val==1)
+{
+  mS1.picc=15
+  mS10.picc=4
+  mS50.picc=4
+}
+if(move.vStep.val==10)
+{
+  mS1.picc=4
+  mS10.picc=15
+  mS50.picc=4
+}
+if(move.vStep.val==50)
+{
+  mS1.picc=4
+  mS10.picc=4
+  mS50.picc=15
+}
+if(move.vTool.val==0)
+{
+  mT0.picc=15
+  mT1.picc=4
+}
+if(move.vTool.val==1)
+{
+  mT0.picc=4
+  mT1.picc=15
+}

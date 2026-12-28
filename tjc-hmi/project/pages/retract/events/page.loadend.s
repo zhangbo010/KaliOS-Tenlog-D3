@@ -1,0 +1,18 @@
+if(retract.vAuto.val==1)
+{
+  mAOn.picc=19
+  mAOff.picc=8
+}else
+{
+  mAOn.picc=8
+  mAOff.picc=19
+}
+if(move.vTool.val==0)
+{
+  mRT0.picc=19
+  mRT1.picc=8
+}else
+{
+  mRT0.picc=8
+  mRT1.picc=19
+}

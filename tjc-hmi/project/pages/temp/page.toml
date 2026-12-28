@@ -1,0 +1,146 @@
+schema = "hmi.page/1"
+name = "temp"
+
+[properties]
+sta = 2
+pic = { ref = "img_temp" }
+
+[events]
+
+[[objects]]
+name = "mCool"
+type = "button"
+properties = { x = 416, y = 6, w = 56, h = 24, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_temp" }, picc2 = { ref = "img_temp_p" } }
+events = { up = "events/mCool.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "tE0"
+type = "text"
+properties = { x = 138, y = 49, w = 104, h = 26, font = { ref = "font24" }, txt = "--", txt_maxl = 14, sta = 1, bco = 4868, pco = 65535, xcen = 1, vscope = 1 }
+events = { up = "events/tE0.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "tE1"
+type = "text"
+properties = { x = 138, y = 91, w = 104, h = 26, font = { ref = "font24" }, txt = "--", txt_maxl = 14, sta = 1, bco = 4868, pco = 65535, xcen = 1, vscope = 1 }
+events = { up = "events/tE1.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "tBed"
+type = "text"
+properties = { x = 138, y = 133, w = 104, h = 26, font = { ref = "font24" }, txt = "--", txt_maxl = 14, sta = 1, bco = 4868, pco = 65535, xcen = 1, vscope = 1 }
+events = { up = "events/tBed.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "tFan"
+type = "text"
+properties = { x = 138, y = 175, w = 104, h = 26, font = { ref = "font24" }, txt = "--", txt_maxl = 10, sta = 1, bco = 4868, pco = 65535, xcen = 1, vscope = 1 }
+events = { up = "events/tFan.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mSetE0"
+type = "button"
+properties = { x = 252, y = 48, w = 132, h = 28, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_temp" }, picc2 = { ref = "img_temp_p" } }
+events = { up = "events/mSetE0.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mOffE0"
+type = "button"
+properties = { x = 390, y = 48, w = 74, h = 28, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_temp" }, picc2 = { ref = "img_temp_p" } }
+events = { up = "events/mOffE0.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mSetE1"
+type = "button"
+properties = { x = 252, y = 90, w = 132, h = 28, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_temp" }, picc2 = { ref = "img_temp_p" } }
+events = { up = "events/mSetE1.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mOffE1"
+type = "button"
+properties = { x = 390, y = 90, w = 74, h = 28, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_temp" }, picc2 = { ref = "img_temp_p" } }
+events = { up = "events/mOffE1.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mSetBed"
+type = "button"
+properties = { x = 252, y = 132, w = 132, h = 28, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_temp" }, picc2 = { ref = "img_temp_p" } }
+events = { up = "events/mSetBed.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mOffBed"
+type = "button"
+properties = { x = 390, y = 132, w = 74, h = 28, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_temp" }, picc2 = { ref = "img_temp_p" } }
+events = { up = "events/mOffBed.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mSetFan"
+type = "button"
+properties = { x = 252, y = 174, w = 86, h = 28, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_temp" }, picc2 = { ref = "img_temp_p" } }
+events = { up = "events/mSetFan.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mFanOff"
+type = "button"
+properties = { x = 344, y = 174, w = 56, h = 28, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_temp" }, picc2 = { ref = "img_temp_p" } }
+events = { up = "events/mFanOff.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mFanFull"
+type = "button"
+properties = { x = 406, y = 174, w = 58, h = 28, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_temp" }, picc2 = { ref = "img_temp_p" } }
+events = { up = "events/mFanFull.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mPLA"
+type = "button"
+properties = { x = 66, y = 216, w = 96, h = 44, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_temp" }, picc2 = { ref = "img_temp_p" } }
+events = { up = "events/mPLA.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mPETG"
+type = "button"
+properties = { x = 170, y = 216, w = 96, h = 44, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_temp" }, picc2 = { ref = "img_temp_p" } }
+events = { up = "events/mPETG.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mABS"
+type = "button"
+properties = { x = 274, y = 216, w = 96, h = 44, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_temp" }, picc2 = { ref = "img_temp_p" } }
+events = { up = "events/mABS.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mLd"
+type = "button"
+properties = { x = 378, y = 216, w = 94, h = 44, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_temp" }, picc2 = { ref = "img_temp_p" } }
+events = { up = "events/mLd.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mNav0"
+type = "button"
+properties = { x = 0, y = 48, w = 54, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_temp" }, picc2 = { ref = "img_temp_p" } }
+events = { up = "events/mNav0.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mNav1"
+type = "button"
+properties = { x = 0, y = 91, w = 54, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_temp" }, picc2 = { ref = "img_temp_p" } }
+events = { up = "events/mNav1.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mNav2"
+type = "button"
+properties = { x = 0, y = 134, w = 54, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_temp" }, picc2 = { ref = "img_temp_p" } }
+events = { up = "events/mNav2.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mNav3"
+type = "button"
+properties = { x = 0, y = 177, w = 54, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_temp" }, picc2 = { ref = "img_temp_p" } }
+events = { up = "events/mNav3.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mNav4"
+type = "button"
+properties = { x = 0, y = 220, w = 54, h = 48, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_temp" }, picc2 = { ref = "img_temp_p" } }
+events = { up = "events/mNav4.up.s", down = "events/click.down.s" }

@@ -1,0 +1,194 @@
+schema = "hmi.page/1"
+name = "retract"
+
+[properties]
+sta = 2
+pic = { ref = "img_retract" }
+
+[events]
+loadend = "events/page.loadend.s"
+
+[[objects]]
+name = "vAuto"
+type = "variable"
+properties = { val = 0, sta = 0, vscope = 1 }
+
+[[objects]]
+name = "mBack"
+type = "button"
+properties = { x = 354, y = 6, w = 56, h = 24, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_retract" }, picc2 = { ref = "img_retract_p" } }
+events = { up = "events/mBack.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mSave"
+type = "button"
+properties = { x = 416, y = 6, w = 56, h = 24, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_retract" }, picc2 = { ref = "img_retract_p" } }
+events = { up = "events/mSave.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "xRetLen"
+type = "xfloat"
+properties = { x = 142, y = 78, w = 60, h = 24, font = { ref = "font16" }, val = 150, vvs1 = 2, sta = 1, bco = 6372, pco = 65535, xcen = 1, vscope = 1 }
+
+[[objects]]
+name = "nRetSpd"
+type = "number"
+properties = { x = 142, y = 114, w = 60, h = 24, font = { ref = "font16" }, val = 35, sta = 1, bco = 6372, pco = 65535, xcen = 1, vscope = 1 }
+
+[[objects]]
+name = "xRetZ"
+type = "xfloat"
+properties = { x = 142, y = 150, w = 60, h = 24, font = { ref = "font16" }, val = 20, vvs1 = 2, sta = 1, bco = 6372, pco = 65535, xcen = 1, vscope = 1 }
+
+[[objects]]
+name = "xRecAdd"
+type = "xfloat"
+properties = { x = 360, y = 78, w = 62, h = 24, font = { ref = "font16" }, val = 0, vvs1 = 2, sta = 1, bco = 6372, pco = 65535, xcen = 1, vscope = 1 }
+
+[[objects]]
+name = "nRecSpd"
+type = "number"
+properties = { x = 360, y = 114, w = 62, h = 24, font = { ref = "font16" }, val = 25, sta = 1, bco = 6372, pco = 65535, xcen = 1, vscope = 1 }
+
+[[objects]]
+name = "tAuto"
+type = "text"
+properties = { x = 326, y = 152, w = 38, h = 24, font = { ref = "font16" }, txt = "OFF", txt_maxl = 6, sta = 1, bco = 6372, pco = 32415, xcen = 1, vscope = 1 }
+
+[[objects]]
+name = "mLm"
+type = "button"
+properties = { x = 102, y = 76, w = 36, h = 28, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_retract" }, picc2 = { ref = "img_retract_p" } }
+events = { up = "events/mLm.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mLp"
+type = "button"
+properties = { x = 204, y = 76, w = 36, h = 28, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_retract" }, picc2 = { ref = "img_retract_p" } }
+events = { up = "events/mLp.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mFm"
+type = "button"
+properties = { x = 102, y = 112, w = 36, h = 28, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_retract" }, picc2 = { ref = "img_retract_p" } }
+events = { up = "events/mFm.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mFp"
+type = "button"
+properties = { x = 204, y = 112, w = 36, h = 28, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_retract" }, picc2 = { ref = "img_retract_p" } }
+events = { up = "events/mFp.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mZm"
+type = "button"
+properties = { x = 102, y = 148, w = 36, h = 28, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_retract" }, picc2 = { ref = "img_retract_p" } }
+events = { up = "events/mZm.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mZp"
+type = "button"
+properties = { x = 204, y = 148, w = 36, h = 28, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_retract" }, picc2 = { ref = "img_retract_p" } }
+events = { up = "events/mZp.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mEm"
+type = "button"
+properties = { x = 322, y = 76, w = 34, h = 28, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_retract" }, picc2 = { ref = "img_retract_p" } }
+events = { up = "events/mEm.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mEp"
+type = "button"
+properties = { x = 426, y = 76, w = 36, h = 28, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_retract" }, picc2 = { ref = "img_retract_p" } }
+events = { up = "events/mEp.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mRm"
+type = "button"
+properties = { x = 322, y = 112, w = 34, h = 28, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_retract" }, picc2 = { ref = "img_retract_p" } }
+events = { up = "events/mRm.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mRp"
+type = "button"
+properties = { x = 426, y = 112, w = 36, h = 28, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_retract" }, picc2 = { ref = "img_retract_p" } }
+events = { up = "events/mRp.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mAOn"
+type = "button"
+properties = { x = 368, y = 150, w = 46, h = 28, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_retract" }, picc2 = { ref = "img_retract_p" } }
+events = { up = "events/mAOn.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mAOff"
+type = "button"
+properties = { x = 418, y = 150, w = 46, h = 28, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_retract_p" }, picc2 = { ref = "img_retract_p" } }
+events = { up = "events/mAOff.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mRT0"
+type = "button"
+properties = { x = 328, y = 201, w = 64, h = 23, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_retract_p" }, picc2 = { ref = "img_retract_p" } }
+events = { up = "events/mRT0.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mRT1"
+type = "button"
+properties = { x = 398, y = 201, w = 64, h = 23, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_retract" }, picc2 = { ref = "img_retract_p" } }
+events = { up = "events/mRT1.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mG10"
+type = "button"
+properties = { x = 74, y = 228, w = 92, h = 29, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_retract" }, picc2 = { ref = "img_retract_p" } }
+events = { up = "events/mG10.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mG11"
+type = "button"
+properties = { x = 174, y = 228, w = 92, h = 29, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_retract" }, picc2 = { ref = "img_retract_p" } }
+events = { up = "events/mG11.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mExtM"
+type = "button"
+properties = { x = 274, y = 228, w = 92, h = 29, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_retract" }, picc2 = { ref = "img_retract_p" } }
+events = { up = "events/mExtM.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mExtP"
+type = "button"
+properties = { x = 374, y = 228, w = 90, h = 29, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_retract" }, picc2 = { ref = "img_retract_p" } }
+events = { up = "events/mExtP.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mNav0"
+type = "button"
+properties = { x = 0, y = 48, w = 54, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_retract" }, picc2 = { ref = "img_retract_p" } }
+events = { up = "events/mNav0.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mNav1"
+type = "button"
+properties = { x = 0, y = 91, w = 54, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_retract" }, picc2 = { ref = "img_retract_p" } }
+events = { up = "events/mNav1.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mNav2"
+type = "button"
+properties = { x = 0, y = 134, w = 54, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_retract" }, picc2 = { ref = "img_retract_p" } }
+events = { up = "events/mNav2.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mNav3"
+type = "button"
+properties = { x = 0, y = 177, w = 54, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_retract" }, picc2 = { ref = "img_retract_p" } }
+events = { up = "events/mNav3.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mNav4"
+type = "button"
+properties = { x = 0, y = 220, w = 54, h = 48, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_retract" }, picc2 = { ref = "img_retract_p" } }
+events = { up = "events/mNav4.up.s", down = "events/click.down.s" }

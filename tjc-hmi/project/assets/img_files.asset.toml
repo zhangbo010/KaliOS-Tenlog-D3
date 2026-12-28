@@ -1,0 +1,3 @@
+schema = "hmi.asset/1"
+kind = "image"
+source = "images/02_files.png"

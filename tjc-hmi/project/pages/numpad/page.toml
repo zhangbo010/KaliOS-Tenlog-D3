@@ -1,0 +1,129 @@
+schema = "hmi.page/1"
+name = "numpad"
+
+[properties]
+sta = 2
+pic = { ref = "img_numpad" }
+
+[events]
+
+[[objects]]
+name = "vTarget"
+type = "variable"
+properties = { val = 1, sta = 0, vscope = 1 }
+
+[[objects]]
+name = "vBack"
+type = "variable"
+properties = { val = 1, sta = 0, vscope = 1 }
+
+[[objects]]
+name = "tTitle"
+type = "text"
+properties = { x = 10, y = 5, w = 384, h = 24, font = { ref = "font16" }, txt = "输入数值", txt_maxl = 24, sta = 1, bco = 4226, pco = 65535, xcen = 0, vscope = 1 }
+
+[[objects]]
+name = "tInput"
+type = "text"
+properties = { x = 14, y = 41, w = 338, h = 28, font = { ref = "font24" }, txt = "", txt_maxl = 12, sta = 1, bco = 6372, pco = 65535, xcen = 2, vscope = 1 }
+
+[[objects]]
+name = "tUnit"
+type = "text"
+properties = { x = 366, y = 41, w = 100, h = 28, font = { ref = "font16" }, txt = "0-300 ℃", txt_maxl = 14, sta = 1, bco = 6372, pco = 54971, xcen = 1, vscope = 1 }
+
+[[objects]]
+name = "mCancel"
+type = "button"
+properties = { x = 404, y = 4, w = 68, h = 26, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_numpad" }, picc2 = { ref = "img_numpad_p" } }
+events = { up = "events/mCancel.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "m1"
+type = "button"
+properties = { x = 10, y = 80, w = 110, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_numpad" }, picc2 = { ref = "img_numpad_p" } }
+events = { up = "events/m1.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "m2"
+type = "button"
+properties = { x = 126, y = 80, w = 110, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_numpad" }, picc2 = { ref = "img_numpad_p" } }
+events = { up = "events/m2.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "m3"
+type = "button"
+properties = { x = 242, y = 80, w = 110, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_numpad" }, picc2 = { ref = "img_numpad_p" } }
+events = { up = "events/m3.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mBack"
+type = "button"
+properties = { x = 358, y = 80, w = 110, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_numpad" }, picc2 = { ref = "img_numpad_p" } }
+events = { up = "events/mBack.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "m4"
+type = "button"
+properties = { x = 10, y = 127, w = 110, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_numpad" }, picc2 = { ref = "img_numpad_p" } }
+events = { up = "events/m4.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "m5"
+type = "button"
+properties = { x = 126, y = 127, w = 110, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_numpad" }, picc2 = { ref = "img_numpad_p" } }
+events = { up = "events/m5.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "m6"
+type = "button"
+properties = { x = 242, y = 127, w = 110, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_numpad" }, picc2 = { ref = "img_numpad_p" } }
+events = { up = "events/m6.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mClr"
+type = "button"
+properties = { x = 358, y = 127, w = 110, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_numpad" }, picc2 = { ref = "img_numpad_p" } }
+events = { up = "events/mClr.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "m7"
+type = "button"
+properties = { x = 10, y = 174, w = 110, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_numpad" }, picc2 = { ref = "img_numpad_p" } }
+events = { up = "events/m7.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "m8"
+type = "button"
+properties = { x = 126, y = 174, w = 110, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_numpad" }, picc2 = { ref = "img_numpad_p" } }
+events = { up = "events/m8.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "m9"
+type = "button"
+properties = { x = 242, y = 174, w = 110, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_numpad" }, picc2 = { ref = "img_numpad_p" } }
+events = { up = "events/m9.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mZero"
+type = "button"
+properties = { x = 358, y = 174, w = 110, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_numpad" }, picc2 = { ref = "img_numpad_p" } }
+events = { up = "events/mZero.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mDot"
+type = "button"
+properties = { x = 10, y = 221, w = 110, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_numpad" }, picc2 = { ref = "img_numpad_p" } }
+events = { up = "events/mDot.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "m0"
+type = "button"
+properties = { x = 126, y = 221, w = 110, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_numpad" }, picc2 = { ref = "img_numpad_p" } }
+events = { up = "events/m0.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mOk"
+type = "button"
+properties = { x = 242, y = 221, w = 226, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_numpad" }, picc2 = { ref = "img_numpad_p" } }
+events = { up = "events/mOk.up.s", down = "events/click.down.s" }

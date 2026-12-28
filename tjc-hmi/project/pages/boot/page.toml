@@ -1,0 +1,14 @@
+schema = "hmi.page/1"
+name = "boot"
+
+[properties]
+sta = 2
+pic = { ref = "img_boot" }
+
+[events]
+[[objects]]
+name = "tm0"
+type = "timer"
+properties = { tim = 1500, en = 1 }
+events = { timer = "events/tm0.timer.s" }
+

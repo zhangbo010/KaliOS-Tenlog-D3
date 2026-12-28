@@ -1,0 +1,46 @@
+schema = "hmi.project/1"
+name = "KaliOS_TJC4827X243_011R_V11"
+
+[target]
+profile = "TJC4827X243_011R"
+format = "ver21234"
+encoding = "utf-8"
+orientation = 180
+
+[program]
+source = "program.s"
+
+[build]
+output = "dist/KaliOS_TJC4827X243_011R_V11.HMI"
+
+[pages]
+sources = ["pages/boot/page.toml", "pages/main/page.toml", "pages/files/page.toml", "pages/temp/page.toml", "pages/move/page.toml", "pages/settings/page.toml", "pages/printing/page.toml", "pages/calib/page.toml", "pages/retract/page.toml", "pages/wifi/page.toml", "pages/keybd/page.toml", "pages/numpad/page.toml"]
+
+[assets]
+items = [
+    { key = "font16", source = "assets/font16.asset.toml" },
+    { key = "font24", source = "assets/font24.asset.toml" },
+    { key = "img_boot", source = "assets/img_boot.asset.toml" },
+    { key = "img_main", source = "assets/img_main.asset.toml" },
+    { key = "img_files", source = "assets/img_files.asset.toml" },
+    { key = "img_temp", source = "assets/img_temp.asset.toml" },
+    { key = "img_move", source = "assets/img_move.asset.toml" },
+    { key = "img_settings", source = "assets/img_settings.asset.toml" },
+    { key = "img_printing", source = "assets/img_printing.asset.toml" },
+    { key = "img_calib", source = "assets/img_calib.asset.toml" },
+    { key = "img_retract", source = "assets/img_retract.asset.toml" },
+    { key = "img_wifi", source = "assets/img_wifi.asset.toml" },
+    { key = "img_keybd", source = "assets/img_keybd.asset.toml" },
+    { key = "img_numpad", source = "assets/img_numpad.asset.toml" },
+    { key = "img_main_p", source = "assets/img_main_p.asset.toml" },
+    { key = "img_files_p", source = "assets/img_files_p.asset.toml" },
+    { key = "img_temp_p", source = "assets/img_temp_p.asset.toml" },
+    { key = "img_move_p", source = "assets/img_move_p.asset.toml" },
+    { key = "img_settings_p", source = "assets/img_settings_p.asset.toml" },
+    { key = "img_printing_p", source = "assets/img_printing_p.asset.toml" },
+    { key = "img_calib_p", source = "assets/img_calib_p.asset.toml" },
+    { key = "img_retract_p", source = "assets/img_retract_p.asset.toml" },
+    { key = "img_wifi_p", source = "assets/img_wifi_p.asset.toml" },
+    { key = "img_keybd_p", source = "assets/img_keybd_p.asset.toml" },
+    { key = "img_numpad_p", source = "assets/img_numpad_p.asset.toml" },
+]

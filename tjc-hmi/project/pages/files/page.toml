@@ -1,0 +1,116 @@
+schema = "hmi.page/1"
+name = "files"
+
+[properties]
+sta = 2
+pic = { ref = "img_files" }
+
+[events]
+
+[[objects]]
+name = "mRef"
+type = "button"
+properties = { x = 416, y = 6, w = 56, h = 24, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_files" }, picc2 = { ref = "img_files_p" } }
+events = { up = "events/mRef.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "tF0"
+type = "text"
+properties = { x = 74, y = 48, w = 332, h = 24, font = { ref = "font16" }, txt = "", txt_maxl = 28, sta = 1, bco = 6372, pco = 65535, xcen = 0, vscope = 1 }
+
+[[objects]]
+name = "mP0"
+type = "button"
+properties = { x = 414, y = 48, w = 52, h = 24, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_files" }, picc2 = { ref = "img_files_p" } }
+events = { up = "events/mP0.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "tF1"
+type = "text"
+properties = { x = 74, y = 84, w = 332, h = 24, font = { ref = "font16" }, txt = "", txt_maxl = 28, sta = 1, bco = 6372, pco = 65535, xcen = 0, vscope = 1 }
+
+[[objects]]
+name = "mP1"
+type = "button"
+properties = { x = 414, y = 84, w = 52, h = 24, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_files" }, picc2 = { ref = "img_files_p" } }
+events = { up = "events/mP1.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "tF2"
+type = "text"
+properties = { x = 74, y = 120, w = 332, h = 24, font = { ref = "font16" }, txt = "", txt_maxl = 28, sta = 1, bco = 6372, pco = 65535, xcen = 0, vscope = 1 }
+
+[[objects]]
+name = "mP2"
+type = "button"
+properties = { x = 414, y = 120, w = 52, h = 24, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_files" }, picc2 = { ref = "img_files_p" } }
+events = { up = "events/mP2.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "tF3"
+type = "text"
+properties = { x = 74, y = 156, w = 332, h = 24, font = { ref = "font16" }, txt = "", txt_maxl = 28, sta = 1, bco = 6372, pco = 65535, xcen = 0, vscope = 1 }
+
+[[objects]]
+name = "mP3"
+type = "button"
+properties = { x = 414, y = 156, w = 52, h = 24, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_files" }, picc2 = { ref = "img_files_p" } }
+events = { up = "events/mP3.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "tF4"
+type = "text"
+properties = { x = 74, y = 192, w = 332, h = 24, font = { ref = "font16" }, txt = "", txt_maxl = 28, sta = 1, bco = 6372, pco = 65535, xcen = 0, vscope = 1 }
+
+[[objects]]
+name = "mP4"
+type = "button"
+properties = { x = 414, y = 192, w = 52, h = 24, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_files" }, picc2 = { ref = "img_files_p" } }
+events = { up = "events/mP4.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "tPage"
+type = "text"
+properties = { x = 184, y = 234, w = 170, h = 22, font = { ref = "font16" }, txt = "1/1", txt_maxl = 10, sta = 1, bco = 6372, pco = 65535, xcen = 1, vscope = 1 }
+
+[[objects]]
+name = "mPrev"
+type = "button"
+properties = { x = 66, y = 228, w = 100, h = 34, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_files" }, picc2 = { ref = "img_files_p" } }
+events = { up = "events/mPrev.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mNext"
+type = "button"
+properties = { x = 372, y = 228, w = 100, h = 34, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_files" }, picc2 = { ref = "img_files_p" } }
+events = { up = "events/mNext.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mNav0"
+type = "button"
+properties = { x = 0, y = 48, w = 54, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_files" }, picc2 = { ref = "img_files_p" } }
+events = { up = "events/mNav0.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mNav1"
+type = "button"
+properties = { x = 0, y = 91, w = 54, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_files" }, picc2 = { ref = "img_files_p" } }
+events = { up = "events/mNav1.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mNav2"
+type = "button"
+properties = { x = 0, y = 134, w = 54, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_files" }, picc2 = { ref = "img_files_p" } }
+events = { up = "events/mNav2.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mNav3"
+type = "button"
+properties = { x = 0, y = 177, w = 54, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_files" }, picc2 = { ref = "img_files_p" } }
+events = { up = "events/mNav3.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mNav4"
+type = "button"
+properties = { x = 0, y = 220, w = 54, h = 48, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_files" }, picc2 = { ref = "img_files_p" } }
+events = { up = "events/mNav4.up.s", down = "events/click.down.s" }

@@ -1,0 +1,129 @@
+schema = "hmi.page/1"
+name = "main"
+
+[properties]
+sta = 2
+pic = { ref = "img_main" }
+
+[events]
+
+[[objects]]
+name = "mEstop"
+type = "button"
+properties = { x = 416, y = 6, w = 56, h = 24, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_main" }, picc2 = { ref = "img_main_p" } }
+events = { up = "events/mEstop.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "tE0"
+type = "text"
+properties = { x = 74, y = 72, w = 114, h = 34, font = { ref = "font24" }, txt = "--", txt_maxl = 14, sta = 1, bco = 6372, pco = 65535, xcen = 1, vscope = 1 }
+events = { up = "events/tE0.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "tE1"
+type = "text"
+properties = { x = 210, y = 72, w = 114, h = 34, font = { ref = "font24" }, txt = "--", txt_maxl = 14, sta = 1, bco = 6372, pco = 65535, xcen = 1, vscope = 1 }
+events = { up = "events/tE1.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "tBed"
+type = "text"
+properties = { x = 346, y = 72, w = 118, h = 34, font = { ref = "font24" }, txt = "--", txt_maxl = 14, sta = 1, bco = 6372, pco = 65535, xcen = 1, vscope = 1 }
+events = { up = "events/tBed.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "tX"
+type = "text"
+properties = { x = 74, y = 152, w = 72, h = 26, font = { ref = "font16" }, txt = "--", txt_maxl = 12, sta = 1, bco = 6372, pco = 65535, xcen = 0, vscope = 1 }
+
+[[objects]]
+name = "tY"
+type = "text"
+properties = { x = 154, y = 152, w = 72, h = 26, font = { ref = "font16" }, txt = "--", txt_maxl = 12, sta = 1, bco = 6372, pco = 65535, xcen = 0, vscope = 1 }
+
+[[objects]]
+name = "tZ"
+type = "text"
+properties = { x = 234, y = 152, w = 72, h = 26, font = { ref = "font16" }, txt = "--", txt_maxl = 12, sta = 1, bco = 6372, pco = 65535, xcen = 0, vscope = 1 }
+
+[[objects]]
+name = "tE0s"
+type = "text"
+properties = { x = 314, y = 152, w = 72, h = 26, font = { ref = "font16" }, txt = "--", txt_maxl = 12, sta = 1, bco = 6372, pco = 65535, xcen = 0, vscope = 1 }
+events = { up = "events/tE0s.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "tE1s"
+type = "text"
+properties = { x = 394, y = 152, w = 72, h = 26, font = { ref = "font16" }, txt = "--", txt_maxl = 12, sta = 1, bco = 6372, pco = 65535, xcen = 0, vscope = 1 }
+events = { up = "events/tE1s.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mStart"
+type = "button"
+properties = { x = 66, y = 198, w = 96, h = 62, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_main" }, picc2 = { ref = "img_main_p" } }
+events = { up = "events/mStart.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mHome"
+type = "button"
+properties = { x = 170, y = 198, w = 96, h = 62, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_main" }, picc2 = { ref = "img_main_p" } }
+events = { up = "events/mHome.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mPreheat"
+type = "button"
+properties = { x = 274, y = 198, w = 96, h = 62, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_main" }, picc2 = { ref = "img_main_p" } }
+events = { up = "events/mPreheat.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mCool"
+type = "button"
+properties = { x = 378, y = 198, w = 94, h = 62, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_main" }, picc2 = { ref = "img_main_p" } }
+events = { up = "events/mCool.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mNav0"
+type = "button"
+properties = { x = 0, y = 48, w = 54, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_main" }, picc2 = { ref = "img_main_p" } }
+events = { up = "events/mNav0.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mNav1"
+type = "button"
+properties = { x = 0, y = 91, w = 54, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_main" }, picc2 = { ref = "img_main_p" } }
+events = { up = "events/mNav1.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mNav2"
+type = "button"
+properties = { x = 0, y = 134, w = 54, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_main" }, picc2 = { ref = "img_main_p" } }
+events = { up = "events/mNav2.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mNav3"
+type = "button"
+properties = { x = 0, y = 177, w = 54, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_main" }, picc2 = { ref = "img_main_p" } }
+events = { up = "events/mNav3.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mNav4"
+type = "button"
+properties = { x = 0, y = 220, w = 54, h = 48, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_main" }, picc2 = { ref = "img_main_p" } }
+events = { up = "events/mNav4.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "tLink"
+type = "text"
+properties = { x = 268, y = 6, w = 142, h = 24, font = { ref = "font16" }, txt = "V11 未连接", txt_maxl = 16, sta = 1, bco = 4226, pco = 55881, xcen = 2, vscope = 1 }
+
+[[objects]]
+name = "tmLink"
+type = "timer"
+properties = { tim = 1000, en = 1 }
+events = { timer = "events/tmLink.timer.s" }
+
+[[objects]]
+name = "vHb"
+type = "variable"
+properties = { val = 10, sta = 0, vscope = 1 }

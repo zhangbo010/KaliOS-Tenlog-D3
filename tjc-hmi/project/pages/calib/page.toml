@@ -1,0 +1,172 @@
+schema = "hmi.page/1"
+name = "calib"
+
+[properties]
+sta = 2
+pic = { ref = "img_calib" }
+
+[events]
+
+[[objects]]
+name = "mBack"
+type = "button"
+properties = { x = 354, y = 6, w = 56, h = 24, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_calib" }, picc2 = { ref = "img_calib_p" } }
+events = { up = "events/mBack.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mSave"
+type = "button"
+properties = { x = 416, y = 6, w = 56, h = 24, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_calib" }, picc2 = { ref = "img_calib_p" } }
+events = { up = "events/mSave.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "tX2"
+type = "text"
+properties = { x = 148, y = 76, w = 72, h = 24, font = { ref = "font16" }, txt = "358.50", txt_maxl = 10, sta = 1, bco = 6372, pco = 65535, xcen = 1, vscope = 1 }
+
+[[objects]]
+name = "tY2"
+type = "text"
+properties = { x = 148, y = 112, w = 72, h = 24, font = { ref = "font16" }, txt = "0.50", txt_maxl = 10, sta = 1, bco = 6372, pco = 65535, xcen = 1, vscope = 1 }
+
+[[objects]]
+name = "tZ2"
+type = "text"
+properties = { x = 148, y = 148, w = 72, h = 24, font = { ref = "font16" }, txt = "0.00", txt_maxl = 10, sta = 1, bco = 6372, pco = 65535, xcen = 1, vscope = 1 }
+
+[[objects]]
+name = "mX2m"
+type = "button"
+properties = { x = 96, y = 74, w = 48, h = 28, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_calib" }, picc2 = { ref = "img_calib_p" } }
+events = { up = "events/mX2m.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mX2p"
+type = "button"
+properties = { x = 224, y = 74, w = 46, h = 28, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_calib" }, picc2 = { ref = "img_calib_p" } }
+events = { up = "events/mX2p.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mY2m"
+type = "button"
+properties = { x = 96, y = 110, w = 48, h = 28, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_calib" }, picc2 = { ref = "img_calib_p" } }
+events = { up = "events/mY2m.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mY2p"
+type = "button"
+properties = { x = 224, y = 110, w = 46, h = 28, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_calib" }, picc2 = { ref = "img_calib_p" } }
+events = { up = "events/mY2p.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mZ2m"
+type = "button"
+properties = { x = 96, y = 146, w = 48, h = 28, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_calib" }, picc2 = { ref = "img_calib_p" } }
+events = { up = "events/mZ2m.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mZ2p"
+type = "button"
+properties = { x = 224, y = 146, w = 46, h = 28, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_calib" }, picc2 = { ref = "img_calib_p" } }
+events = { up = "events/mZ2p.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "tBaby"
+type = "text"
+properties = { x = 300, y = 71, w = 160, h = 26, font = { ref = "font24" }, txt = "+0.00", txt_maxl = 12, sta = 1, bco = 6372, pco = 65535, xcen = 1, vscope = 1 }
+
+[[objects]]
+name = "mZNeg005"
+type = "button"
+properties = { x = 292, y = 100, w = 40, h = 30, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_calib" }, picc2 = { ref = "img_calib_p" } }
+events = { up = "events/mZNeg005.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mZNeg002"
+type = "button"
+properties = { x = 336, y = 100, w = 40, h = 30, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_calib" }, picc2 = { ref = "img_calib_p" } }
+events = { up = "events/mZNeg002.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mZPos002"
+type = "button"
+properties = { x = 380, y = 100, w = 40, h = 30, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_calib" }, picc2 = { ref = "img_calib_p" } }
+events = { up = "events/mZPos002.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mZPos005"
+type = "button"
+properties = { x = 424, y = 100, w = 40, h = 30, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_calib" }, picc2 = { ref = "img_calib_p" } }
+events = { up = "events/mZPos005.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "m666m"
+type = "button"
+properties = { x = 354, y = 146, w = 54, h = 30, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_calib" }, picc2 = { ref = "img_calib_p" } }
+events = { up = "events/m666m.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "m666p"
+type = "button"
+properties = { x = 412, y = 146, w = 54, h = 30, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_calib" }, picc2 = { ref = "img_calib_p" } }
+events = { up = "events/m666p.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mLevel1"
+type = "button"
+properties = { x = 74, y = 222, w = 74, h = 32, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_calib" }, picc2 = { ref = "img_calib_p" } }
+events = { up = "events/mLevel1.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mLevel2"
+type = "button"
+properties = { x = 152, y = 222, w = 74, h = 32, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_calib" }, picc2 = { ref = "img_calib_p" } }
+events = { up = "events/mLevel2.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mLevel3"
+type = "button"
+properties = { x = 230, y = 222, w = 74, h = 32, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_calib" }, picc2 = { ref = "img_calib_p" } }
+events = { up = "events/mLevel3.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mLevel4"
+type = "button"
+properties = { x = 308, y = 222, w = 74, h = 32, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_calib" }, picc2 = { ref = "img_calib_p" } }
+events = { up = "events/mLevel4.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mLevel5"
+type = "button"
+properties = { x = 386, y = 222, w = 74, h = 32, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_calib" }, picc2 = { ref = "img_calib_p" } }
+events = { up = "events/mLevel5.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mNav0"
+type = "button"
+properties = { x = 0, y = 48, w = 54, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_calib" }, picc2 = { ref = "img_calib_p" } }
+events = { up = "events/mNav0.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mNav1"
+type = "button"
+properties = { x = 0, y = 91, w = 54, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_calib" }, picc2 = { ref = "img_calib_p" } }
+events = { up = "events/mNav1.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mNav2"
+type = "button"
+properties = { x = 0, y = 134, w = 54, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_calib" }, picc2 = { ref = "img_calib_p" } }
+events = { up = "events/mNav2.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mNav3"
+type = "button"
+properties = { x = 0, y = 177, w = 54, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_calib" }, picc2 = { ref = "img_calib_p" } }
+events = { up = "events/mNav3.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mNav4"
+type = "button"
+properties = { x = 0, y = 220, w = 54, h = 48, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_calib" }, picc2 = { ref = "img_calib_p" } }
+events = { up = "events/mNav4.up.s", down = "events/click.down.s" }

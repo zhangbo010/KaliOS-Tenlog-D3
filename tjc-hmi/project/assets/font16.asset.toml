@@ -1,0 +1,3 @@
+schema = "hmi.asset/1"
+kind = "font"
+source = "fonts/font16.zi"

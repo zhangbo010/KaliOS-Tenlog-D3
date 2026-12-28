@@ -1,0 +1,103 @@
+schema = "hmi.page/1"
+name = "printing"
+
+[properties]
+sta = 2
+pic = { ref = "img_printing" }
+
+[events]
+
+[[objects]]
+name = "tFile"
+type = "text"
+properties = { x = 76, y = 70, w = 310, h = 24, font = { ref = "font16" }, txt = "", txt_maxl = 28, sta = 1, bco = 6372, pco = 65535, xcen = 0, vscope = 1 }
+
+[[objects]]
+name = "tProg"
+type = "text"
+properties = { x = 392, y = 69, w = 70, h = 26, font = { ref = "font24" }, txt = "0%", txt_maxl = 8, sta = 1, bco = 6372, pco = 32415, xcen = 2, vscope = 1 }
+
+[[objects]]
+name = "jProg"
+type = "progress"
+properties = { x = 76, y = 98, w = 386, h = 16, val = 0, bco = 8518, pco = 11933, vscope = 1 }
+
+[[objects]]
+name = "tE0"
+type = "text"
+properties = { x = 76, y = 158, w = 84, h = 24, font = { ref = "font16" }, txt = "0/0", txt_maxl = 12, sta = 1, bco = 6372, pco = 65535, xcen = 0, vscope = 1 }
+
+[[objects]]
+name = "tE1"
+type = "text"
+properties = { x = 166, y = 158, w = 84, h = 24, font = { ref = "font16" }, txt = "0/0", txt_maxl = 12, sta = 1, bco = 6372, pco = 65535, xcen = 0, vscope = 1 }
+
+[[objects]]
+name = "tBed"
+type = "text"
+properties = { x = 256, y = 158, w = 84, h = 24, font = { ref = "font16" }, txt = "0/0", txt_maxl = 12, sta = 1, bco = 6372, pco = 65535, xcen = 0, vscope = 1 }
+
+[[objects]]
+name = "tTime"
+type = "text"
+properties = { x = 356, y = 158, w = 106, h = 24, font = { ref = "font16" }, txt = "00:00", txt_maxl = 10, sta = 1, bco = 6372, pco = 65535, xcen = 0, vscope = 1 }
+
+[[objects]]
+name = "mPause"
+type = "button"
+properties = { x = 66, y = 198, w = 76, h = 62, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_printing" }, picc2 = { ref = "img_printing_p" } }
+events = { up = "events/mPause.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mResume"
+type = "button"
+properties = { x = 148, y = 198, w = 76, h = 62, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_printing" }, picc2 = { ref = "img_printing_p" } }
+events = { up = "events/mResume.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mStop"
+type = "button"
+properties = { x = 230, y = 198, w = 76, h = 62, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_printing" }, picc2 = { ref = "img_printing_p" } }
+events = { up = "events/mStop.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mZDn"
+type = "button"
+properties = { x = 316, y = 198, w = 74, h = 62, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_printing" }, picc2 = { ref = "img_printing_p" } }
+events = { up = "events/mZDn.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mZUp"
+type = "button"
+properties = { x = 396, y = 198, w = 76, h = 62, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_printing" }, picc2 = { ref = "img_printing_p" } }
+events = { up = "events/mZUp.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mNav0"
+type = "button"
+properties = { x = 0, y = 48, w = 54, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_printing" }, picc2 = { ref = "img_printing_p" } }
+events = { up = "events/mNav0.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mNav1"
+type = "button"
+properties = { x = 0, y = 91, w = 54, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_printing" }, picc2 = { ref = "img_printing_p" } }
+events = { up = "events/mNav1.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mNav2"
+type = "button"
+properties = { x = 0, y = 134, w = 54, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_printing" }, picc2 = { ref = "img_printing_p" } }
+events = { up = "events/mNav2.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mNav3"
+type = "button"
+properties = { x = 0, y = 177, w = 54, h = 42, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_printing" }, picc2 = { ref = "img_printing_p" } }
+events = { up = "events/mNav3.up.s", down = "events/click.down.s" }
+
+[[objects]]
+name = "mNav4"
+type = "button"
+properties = { x = 0, y = 220, w = 54, h = 48, font = { ref = "font16" }, txt = "", sta = 0, picc = { ref = "img_printing" }, picc2 = { ref = "img_printing_p" } }
+events = { up = "events/mNav4.up.s", down = "events/click.down.s" }
