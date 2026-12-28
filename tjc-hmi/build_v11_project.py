@@ -621,9 +621,9 @@ def main():
     write_s(ret_ev / "mAOff.up.s",
             f"retract.vAuto.val=0\nmAOn.picc={id_ret_norm}\nmAOff.picc={id_ret_sel}\nprints \"TL_RET A 0\",0\nprinth 0D\n")
     write_s(ret_ev / "mRT0.up.s",
-            f"move.vTool.val=0\nmRT0.picc={id_ret_sel}\nmRT1.picc={id_ret_norm}\nprints \"T0\",0\nprinth 0D\n")
+            f"move.vTool.val=0\nmRT0.picc={id_ret_sel}\nmRT1.picc={id_ret_norm}\nprints \"T0 S1\",0\nprinth 0D\n")
     write_s(ret_ev / "mRT1.up.s",
-            f"move.vTool.val=1\nmRT0.picc={id_ret_norm}\nmRT1.picc={id_ret_sel}\nprints \"T1\",0\nprinth 0D\n")
+            f"move.vTool.val=1\nmRT0.picc={id_ret_norm}\nmRT1.picc={id_ret_sel}\nprints \"T1 S1\",0\nprinth 0D\n")
     write_s(ret_ev / "page.loadend.s",
             f"if(retract.vAuto.val==1)\n{{\n  mAOn.picc={id_ret_sel}\n  mAOff.picc={id_ret_norm}\n}}else\n{{\n  mAOn.picc={id_ret_norm}\n  mAOff.picc={id_ret_sel}\n}}\n"
             f"if(move.vTool.val==0)\n{{\n  mRT0.picc={id_ret_sel}\n  mRT1.picc={id_ret_norm}\n}}else\n{{\n  mRT0.picc={id_ret_norm}\n  mRT1.picc={id_ret_sel}\n}}\n")

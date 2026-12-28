@@ -29,6 +29,94 @@ static String   file_list_raw = "";
 static bool     req_file_list = false;
 static String   del_file_name = "";
 
+struct FileRec { String name; uint32_t size; };
+static const int MAX_FILES = 24;
+static FileRec  file_recs[MAX_FILES];
+static int      file_rec_count = 0;
+
+static String to_83_gcode_name(String raw) {
+  int slash = raw.lastIndexOf('/');
+  if (slash >= 0) raw = raw.substring(slash + 1);
+  int bslash = raw.lastIndexOf('\\');
+  if (bslash >= 0) raw = raw.substring(bslash + 1);
+  raw.trim();
+  if (raw.equalsIgnoreCase("firmware.bin")) return "firmware.bin";
+  if (raw.equalsIgnoreCase("ota.bin")) return "ota.bin";
+  String low = raw; low.toLowerCase();
+  if (low.endsWith(".gcode")) raw = raw.substring(0, raw.length() - 6);
+  else if (low.endsWith(".gco")) raw = raw.substring(0, raw.length() - 4);
+  else if (low.endsWith(".g")) raw = raw.substring(0, raw.length() - 2);
+  String stem = "";
+  for (size_t i = 0; i < raw.length() && stem.length() < 8; i++) {
+    char c = raw[i];
+    if (c >= 'a' && c <= 'z') c = (char)(c - 'a' + 'A');
+    if ((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) stem += c;
+  }
+  if (stem.length() == 0) stem = "JOB";
+  return stem + ".GCO";
+}
+
+static void save_file_recs() {
+  String s = "";
+  for (int i = 0; i < file_rec_count; i++) {
+    s += file_recs[i].name + ":" + String(file_recs[i].size) + "\n";
+  }
+  prefs.begin("files", false);
+  prefs.putString("list", s);
+  prefs.end();
+}
+
+static void load_file_recs() {
+  file_rec_count = 0;
+  prefs.begin("files", true);
+  String s = prefs.getString("list", "");
+  prefs.end();
+  int pos = 0;
+  while (pos < (int)s.length() && file_rec_count < MAX_FILES) {
+    int nl = s.indexOf('\n', pos);
+    if (nl < 0) nl = s.length();
+    String line = s.substring(pos, nl); line.trim();
+    pos = nl + 1;
+    int col = line.indexOf(':');
+    if (col > 0) {
+      file_recs[file_rec_count].name = line.substring(0, col);
+      file_recs[file_rec_count].size = (uint32_t)line.substring(col + 1).toInt();
+      file_rec_count++;
+    }
+  }
+}
+
+static void record_uploaded_file(const String &name, uint32_t sz) {
+  if (name.equalsIgnoreCase("firmware.bin") || name.equalsIgnoreCase("ota.bin")) return;
+  if (name.length() == 0 || sz == 0) return;
+  int found = -1;
+  for (int i = 0; i < file_rec_count; i++) {
+    if (file_recs[i].name.equalsIgnoreCase(name)) { found = i; break; }
+  }
+  if (found >= 0) {
+    for (int i = found; i > 0; i--) file_recs[i] = file_recs[i - 1];
+  } else {
+    int lim = (file_rec_count < MAX_FILES) ? file_rec_count : (MAX_FILES - 1);
+    for (int i = lim; i > 0; i--) file_recs[i] = file_recs[i - 1];
+    if (file_rec_count < MAX_FILES) file_rec_count++;
+  }
+  file_recs[0].name = name;
+  file_recs[0].size = sz;
+  save_file_recs();
+}
+
+static void remove_recorded_file(const String &name) {
+  int found = -1;
+  for (int i = 0; i < file_rec_count; i++) {
+    if (file_recs[i].name.equalsIgnoreCase(name)) { found = i; break; }
+  }
+  if (found >= 0) {
+    for (int i = found; i < file_rec_count - 1; i++) file_recs[i] = file_recs[i + 1];
+    file_rec_count--;
+    save_file_recs();
+  }
+}
+
 static volatile bool spi_upload_start = false;
 static String        spi_upload_name = "";
 static uint32_t      spi_upload_total = 0;
@@ -68,7 +156,6 @@ static void finalize_tx_frame(uint8_t code) {
 static void prepare_next_tx() {
   memset(spi_tx_buf, 0, WIFI_BUFFER_SIZE);
   if (spi_upload_start) {
-    if (dbg_last_code == 0x0C) spi_upload_start = false;
     uint8_t nlen = (uint8_t)min((size_t)spi_upload_name.length(), (size_t)32);
     uint8_t *ret = &spi_tx_buf[3];
     ret[0] = nlen;
@@ -89,10 +176,10 @@ static void prepare_next_tx() {
     memcpy(&ret[4], spi_chunk_buf, spi_chunk_len);
     finalize_tx_frame(0x0A);
     spi_chunk_ready = false;
-  } else if (spi_upload_end_pending || (!spi_uploading_now && dbg_last_code == 0x0C)) {
+  } else if (spi_upload_end_pending) {
     spi_upload_end_pending = false;
     finalize_tx_frame(0x0B);
-  } else if (has_pending_gcode && gcode_retries > 0 && gcode_wait_frames == 0) {
+  } else if (has_pending_gcode && gcode_retries > 0 && gcode_wait_frames == 0 && !spi_uploading_now) {
     String framed = pending_gcode + " ;#" + String(gcode_cmd_seq);
     size_t n = min((size_t)framed.length(), (size_t)(WIFI_MSG_LENGTH - 1));
     memcpy(&spi_tx_buf[3], framed.c_str(), n);
@@ -101,12 +188,12 @@ static void prepare_next_tx() {
     gcode_wait_frames = 2;
     if (gcode_retries == 0) has_pending_gcode = false;
     finalize_tx_frame(0x07);
-  } else if (del_file_name.length() > 0) {
+  } else if (del_file_name.length() > 0 && !spi_uploading_now) {
     String cmd = "M30 " + del_file_name;
     del_file_name = "";
     memcpy(&spi_tx_buf[3], cmd.c_str(), min((size_t)cmd.length(), (size_t)120));
     finalize_tx_frame(0x07);
-  } else if (req_file_list) {
+  } else if (req_file_list && !spi_uploading_now) {
     req_file_list = false;
     finalize_tx_frame(0x03);
   } else if (WiFi.status() == WL_CONNECTED) {
@@ -215,6 +302,10 @@ static void spi_slave_task(void *arg) {
             gcode_retries = 0;
             gcode_wait_frames = 0;
             xSemaphoreGive(spi_mutex);
+          } else if (code == 0x0C) {
+            xSemaphoreTake(spi_mutex, portMAX_DELAY);
+            spi_upload_start = false;
+            xSemaphoreGive(spi_mutex);
           } else if (code == 0x03) {
             char fl[512];
             memcpy(fl, &spi_rx_buf[3], 511);
@@ -234,19 +325,21 @@ static void spi_slave_task(void *arg) {
             float bdt = ((uint16_t)((r[14] << 8) | r[15])) / 100.0f;
             float bdc = ((uint16_t)((r[16] << 8) | r[17])) / 100.0f;
             uint8_t fan = r[18];
-            uint8_t fr  = r[19];
+            uint16_t fr = (uint16_t)r[19] | ((uint16_t)r[33] << 8);
             uint8_t pst = r[20];
             uint8_t prg = r[21];
             uint8_t act = r[22];
-            float e0s = ((uint32_t)((r[40] << 24) | (r[41] << 16) | (r[42] << 8) | r[43])) / 100.0f;
-            float e1s = ((uint32_t)((r[44] << 24) | (r[45] << 16) | (r[46] << 8) | r[47])) / 100.0f;
+            uint8_t sd_ok = r[34] ? 1 : 0;
+            float e0s = ((uint32_t)((r[36] << 16) | (r[37] << 8) | r[38])) / 100.0f;
+            float e1s = ((uint32_t)((r[39] << 16) | (r[40] << 8) | r[41])) / 100.0f;
             if (e0s < 10.0f || e0s > 2000.0f) e0s = 395.0f;
             if (e1s < 10.0f || e1s > 2000.0f) e1s = 395.0f;
             char buf[220];
             snprintf(buf, sizeof(buf),
-              "%.1f|%.1f|%.1f|%.2f|%.2f|%.2f|%.2f|%.2f|%.2f|%u|%u|%u|%u|%u|0|0|0|0|0|0||%d|%d|%d|%.2f|%.2f|D3",
-              x, y, z, t0t, t0c, t1t, t1c, bdt, bdc, fan, fr, pst, prg, act,
-              t0t > 0 ? 1 : 0, t1t > 0 ? 1 : 0, bdt > 0 ? 1 : 0, e0s, e1s);
+              "%.1f|%.1f|%.1f|%.2f|%.2f|%.2f|%.2f|%.2f|%.2f|%u|%u|%u|%u|%u|%u|0|0|0|0|0||%d|%u|%d|%.2f|%.2f|D3",
+              x, y, z, t0t, t0c, t1t, t1c, bdt, bdc, prg, fr,
+              (pst == 1 ? 1U : 0U), (pst == 2 ? 1U : 0U), act, fan,
+              (t0t > 0 ? 1 : 0), sd_ok, (bdt > 0 ? 1 : 0), e0s, e1s);
             xSemaphoreTake(spi_mutex, portMAX_DELAY);
             live_status = String(buf);
             xSemaphoreGive(spi_mutex);
@@ -319,15 +412,50 @@ static void handleConsole() {
 
 static void handleFiles() {
   if (server.hasArg("del")) {
+    String dn = server.arg("del");
     xSemaphoreTake(spi_mutex, portMAX_DELAY);
-    del_file_name = server.arg("del");
+    remove_recorded_file(dn);
+    del_file_name = dn;
     xSemaphoreGive(spi_mutex);
   }
   xSemaphoreTake(spi_mutex, portMAX_DELAY);
   req_file_list = true;
+  // Build deduplicated JSON array: prefer known uploaded sizes in file_recs[], append any extra SD entries from file_list_raw
+  String json = "[";
+  bool first = true;
+  auto emit_item = [&](const String &name, uint32_t sz) {
+    if (!name.length()) return;
+    String esc = name;
+    esc.replace("\\", "\\\\");
+    esc.replace("\"", "\\\"");
+    if (!first) json += ",";
+    first = false;
+    json += "{\"name\":\"" + esc + "\",\"size\":" + String(sz) + "}";
+  };
+  for (int i = 0; i < file_rec_count; i++) {
+    emit_item(file_recs[i].name, file_recs[i].size);
+  }
   String fl = file_list_raw;
+  int pos = 0;
+  while (pos < (int)fl.length()) {
+    int nl = fl.indexOf('\n', pos);
+    if (nl < 0) nl = fl.length();
+    String line = fl.substring(pos, nl); line.trim();
+    pos = nl + 1;
+    if (!line.length()) continue;
+    int col = line.indexOf(':');
+    String nm = (col > 0) ? line.substring(0, col) : line;
+    uint32_t sz = (col > 0) ? (uint32_t)line.substring(col + 1).toInt() : 0;
+    bool dup = false;
+    for (int i = 0; i < file_rec_count; i++) {
+      if (file_recs[i].name.equalsIgnoreCase(nm)) { dup = true; break; }
+    }
+    if (!dup) emit_item(nm, sz);
+  }
+  json += "]";
   xSemaphoreGive(spi_mutex);
-  server.send(200, "text/plain", fl);
+  server.sendHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+  server.send(200, "application/json", json);
 }
 
 static void handleWifi() {
@@ -388,11 +516,7 @@ static void handleUploadDone() {
 static void handleUploadData() {
   HTTPUpload &up = server.upload();
   if (up.status == UPLOAD_FILE_START) {
-    String fn = up.filename;
-    int slash = fn.lastIndexOf('/');
-    if (slash >= 0) fn = fn.substring(slash + 1);
-    int bslash = fn.lastIndexOf('\\');
-    if (bslash >= 0) fn = fn.substring(bslash + 1);
+    String fn = to_83_gcode_name(up.filename);
     xSemaphoreTake(spi_mutex, portMAX_DELAY);
     spi_upload_name = fn;
     spi_upload_total = server.hasArg("size") ? (uint32_t)server.arg("size").toInt() : 0;
@@ -423,6 +547,7 @@ static void handleUploadData() {
     xSemaphoreTake(spi_mutex, portMAX_DELAY);
     spi_upload_end_pending = true;
     spi_uploading_now = false;
+    if (spi_upload_sent > 0) record_uploaded_file(spi_upload_name, spi_upload_sent);
     xSemaphoreGive(spi_mutex);
     uint32_t t0 = millis();
     while (spi_upload_end_pending && millis() - t0 < 3000) { delay(10); }
@@ -449,6 +574,7 @@ static void handleUpdateUpload() {
 void setup() {
   Serial.begin(115200);
   spi_mutex = xSemaphoreCreateMutex();
+  load_file_recs();
 
   prefs.begin("wifi", true);
   String ssid = prefs.getString("ssid", "");

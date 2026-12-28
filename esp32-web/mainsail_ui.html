@@ -143,6 +143,7 @@ canvas#tchart{width:100%;height:132px;display:block}
 .slc-stat{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:6px 8px;font-size:11px;color:var(--sub)}
 .slc-stat b{display:block;font:600 12px var(--mono);color:var(--txt);margin-top:2px}
 .slc-panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:0;overflow-y:auto}
+.slc-panel>*{flex-shrink:0}
 .slc-f2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .slc-chk{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--sub);cursor:pointer}
 .slc-acts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -551,7 +552,7 @@ canvas#tchart{width:100%;height:132px;display:block}
               <button style="padding:2px 6px;font-size:11px" onclick="resetStartGcode()">恢复默认</button>
             </div>
           </details>
-          <div class="fld"><label>输出文件名（SD 短英文）</label><input id="kFname" type="text" value="slice_job.gcode"/></div>
+          <div class="fld"><label>输出文件名（8.3 短名 .GCO）</label><input id="kFname" type="text" value="SLICEJOB.GCO"/></div>
           <div class="pbar"><i id="kProg"></i></div>
           <div id="kMsg" class="ota-msg">打开页面自动加载离线切片引擎（断网可用）</div>
           <div class="slc-acts">
@@ -1036,7 +1037,8 @@ function drawChart(){
 function upFile(url,fId,pId,mId,autoPrint){
   const f=$(fId).files[0];
   if(!f){$(mId).textContent='请先选择文件';return;}
-  const fd=new FormData();fd.append('file',f,f.name);
+  const upName=(url.startsWith('/upload') && !/\.bin$/i.test(f.name)) ? sanitizeGcodeName(f.name) : f.name;
+  const fd=new FormData();fd.append('file',f,upName);
   const xhr=new XMLHttpRequest();
   xhr.open('POST',url,true);
   xhr.upload.onprogress=e=>{
@@ -1054,7 +1056,7 @@ function upFile(url,fId,pId,mId,autoPrint){
         if(curPrinting||curPaused){
           $(mId).textContent='上传完成，但打印机正在运行/暂停，未自动开打';
         }else{
-          startPrint(f.name);
+          startPrint(upName);
         }
       }
     }
@@ -1067,11 +1069,10 @@ function upFile(url,fId,pId,mId,autoPrint){
 // --- Built-in Zero-Dependency Offline 3D STL Slicer (/slicer.js) ---
 function setKiriMsg(s){$('kMsg').textContent=s;}
 function sanitizeGcodeName(raw){
-  let s=(raw||'').trim().replace(/[^A-Za-z0-9_.-]/g,'_').replace(/_+/g,'_').replace(/^_+|_+$/g,'');
-  if(!s) s='slice_job';
-  s=s.replace(/\.(gcode|gco|g|stl)$/i,'');
-  if(s.length>18) s=s.slice(0,18);
-  return (s||'slice_job')+'.gcode';
+  let s=(raw||'').trim().replace(/\.(gcode|gco|g|stl)$/i,'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();
+  if(!s) s='JOB';
+  if(s.length>8) s=s.slice(0,8);
+  return s+'.GCO';
 }
 function initSlicer(){
   if(slcLoaded){ if(slcViewer) setTimeout(()=>slcViewer.render(),30); return; }

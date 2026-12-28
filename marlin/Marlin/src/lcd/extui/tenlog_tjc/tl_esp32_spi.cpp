@@ -74,6 +74,8 @@ static char     wifi_reply_buf[256] = "";
 static bool     wifi_reply_pending = false;
 static char     wifi_cfg_buf[96] = "";
 static bool     wifi_cfg_pending = false;
+static char     wifi_files_buf[512] = "";
+static bool     wifi_files_pending = false;
 static uint32_t last_wifi_cmd_seq = 0;
 
 static void spi_fmt_fix(char *dst, const size_t sz, const float v, const uint8_t dec) {
@@ -328,7 +330,7 @@ static void handle_rx_packet() {
     }
     char rbuf[240];
     if (strncmp(cmd, "M115", 4) == 0) {
-      snprintf(rbuf, sizeof(rbuf), "Marlin 2.1.3 (%s %s) TENLOG D3 IDEX V11 [DIRECT_UART1+FIXEDFMT+BEEP+TLCFG]", __DATE__, __TIME__);
+      snprintf(rbuf, sizeof(rbuf), "Marlin 2.1.3 (%s %s) TENLOG D3 IDEX V12 [DIRECT_UART1+FIXEDFMT+BEEP+TLCFG+NOMOVE_T+SD03]", __DATE__, __TIME__);
       wifi_queue_reply(rbuf);
     } else if (strncmp(cmd, "TL_CFG", 6) == 0) {
       const uint8_t part = (cmd[6] == ' ' && cmd[7] == '2') ? 2 : 1;
@@ -462,6 +464,27 @@ static void handle_rx_packet() {
     file_uploading = false;
     is_ota_firmware = false;
   }
+  else if (code == 0x03) {
+    // Request root SD card file list (8.3 names, up to 16 entries)
+    wifi_files_buf[0] = '\0';
+    #if ENABLED(SDSUPPORT)
+      if (!card.isMounted()) card.mount();
+      if (card.isMounted()) {
+        size_t pos = 0;
+        const uint16_t total = card.get_num_items();
+        uint8_t added = 0;
+        for (uint16_t i = 0; i < total && added < 16; i++) {
+          card.selectFileByIndex(i);
+          if (card.flag.filenameIsDir || !card.filename[0]) continue;
+          const int n = snprintf(wifi_files_buf + pos, sizeof(wifi_files_buf) - pos, "%s:0\n", card.filename);
+          if (n <= 0 || pos + (size_t)n >= sizeof(wifi_files_buf)) break;
+          pos += (size_t)n;
+          added++;
+        }
+      }
+    #endif
+    wifi_files_pending = true;
+  }
 }
 
 static void wifi_tx_frame(uint8_t control_code) {
@@ -474,6 +497,8 @@ static void wifi_tx_frame(uint8_t control_code) {
     strncpy((char *)&spi_tx[3], wifi_reply_buf, WIFI_MSG_LENGTH - 1);
   } else if (control_code == 0x0E) {
     strncpy((char *)&spi_tx[3], wifi_cfg_buf, WIFI_MSG_LENGTH - 1);
+  } else if (control_code == 0x03) {
+    strncpy((char *)&spi_tx[3], wifi_files_buf, sizeof(wifi_files_buf) - 1);
   } else if (control_code == 0x07) {
     memcpy(&spi_tx[3], wifi_status, WIFI_MSG_LENGTH);
   } else if (control_code == 0x0C) {
@@ -509,6 +534,7 @@ void tl_esp32_idle() {
   last_wifi_ms = now;
   if (wifi_cfg_pending) { wifi_cfg_pending = false; wifi_tx_frame(0x0E); return; }
   if (wifi_reply_pending) { wifi_reply_pending = false; wifi_tx_frame(0x0D); return; }
+  if (wifi_files_pending) { wifi_files_pending = false; wifi_tx_frame(0x03); return; }
 
   // Pack Tenlog-compatible status payload (bytes 0..35)
   memset(wifi_status, 0, 48);

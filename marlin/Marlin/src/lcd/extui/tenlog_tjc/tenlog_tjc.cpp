@@ -579,7 +579,13 @@ static bool parse_param(const char *line, char key, float &out) {
 
 void handle_tjc_line(char *line) {
   while (*line == ' ' || *line == '\r' || *line == '\n') line++;
+  size_t lln = strlen(line);
+  while (lln > 0 && (line[lln - 1] == ' ' || line[lln - 1] == '\r' || line[lln - 1] == '\n')) line[--lln] = '\0';
   if (!*line) return;
+
+  // Touchscreen T0/T1 switches active extruder & coordinate frame only (no carriage movement)
+  if (strcmp(line, "T0") == 0) { ExtUI::injectCommands(F("T0 S1")); return; }
+  if (strcmp(line, "T1") == 0) { ExtUI::injectCommands(F("T1 S1")); return; }
 
   if (is_cmd(line, "TL_TEMP")) {
     int ch = 0, delta = 0;
