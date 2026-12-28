@@ -19,11 +19,32 @@ DMA_ATTR static uint8_t spi_tx_buf[WIFI_BUFFER_SIZE];
 DMA_ATTR static uint8_t spi_rx_buf[WIFI_BUFFER_SIZE];
 
 static String   live_status = "0.0|0.0|0.0|0.00|25.00|0.00|25.00|0.00|25.00|0|100|0|0|0|0|0|0|0|0|0||0|0|0|395.00|395.00|D3";
+static const int GCODE_Q_CAP = 8;
+static String   gcode_q[GCODE_Q_CAP];
+static uint8_t  gq_head = 0, gq_tail = 0, gq_cnt = 0;
 static String   pending_gcode = "";
 static bool     has_pending_gcode = false;
 static uint8_t  gcode_retries = 0;
 static uint8_t  gcode_wait_frames = 0;
 static uint32_t gcode_cmd_seq = 0;
+
+static void gcode_q_push(const String &cmd) {
+  if (gq_cnt >= GCODE_Q_CAP) {
+    gq_head = (uint8_t)((gq_head + 1) % GCODE_Q_CAP);
+    gq_cnt--;
+  }
+  gcode_q[gq_tail] = cmd;
+  gq_tail = (uint8_t)((gq_tail + 1) % GCODE_Q_CAP);
+  gq_cnt++;
+}
+
+static bool gcode_q_pop(String &out) {
+  if (gq_cnt == 0) return false;
+  out = gcode_q[gq_head];
+  gq_head = (uint8_t)((gq_head + 1) % GCODE_Q_CAP);
+  gq_cnt--;
+  return true;
+}
 
 static String   file_list_raw = "";
 static bool     req_file_list = false;
@@ -179,15 +200,34 @@ static void prepare_next_tx() {
   } else if (spi_upload_end_pending) {
     spi_upload_end_pending = false;
     finalize_tx_frame(0x0B);
-  } else if (has_pending_gcode && gcode_retries > 0 && gcode_wait_frames == 0 && !spi_uploading_now) {
-    String framed = pending_gcode + " ;#" + String(gcode_cmd_seq);
-    size_t n = min((size_t)framed.length(), (size_t)(WIFI_MSG_LENGTH - 1));
-    memcpy(&spi_tx_buf[3], framed.c_str(), n);
-    if (gcode_retries == 3) push_console("SPI 发送: " + pending_gcode);
-    gcode_retries--;
-    gcode_wait_frames = 2;
-    if (gcode_retries == 0) has_pending_gcode = false;
-    finalize_tx_frame(0x07);
+  } else if (!spi_uploading_now && (has_pending_gcode || gq_cnt > 0)) {
+    if (!has_pending_gcode && gcode_q_pop(pending_gcode)) {
+      has_pending_gcode = true;
+      gcode_cmd_seq++;
+      gcode_retries = 3;
+      gcode_wait_frames = 0;
+    }
+    if (has_pending_gcode && gcode_retries > 0 && gcode_wait_frames == 0) {
+      String framed = pending_gcode + " ;#" + String(gcode_cmd_seq);
+      size_t n = min((size_t)framed.length(), (size_t)(WIFI_MSG_LENGTH - 1));
+      memcpy(&spi_tx_buf[3], framed.c_str(), n);
+      if (gcode_retries == 3) push_console("SPI 发送: " + pending_gcode);
+      gcode_retries--;
+      gcode_wait_frames = 2;
+      if (gcode_retries == 0) has_pending_gcode = false;
+      finalize_tx_frame(0x07);
+    } else if (gcode_wait_frames > 0) {
+      gcode_wait_frames--;
+      if (WiFi.status() == WL_CONNECTED) {
+        String ip = WiFi.localIP().toString();
+        memcpy(&spi_tx_buf[3], ip.c_str(), min((size_t)ip.length(), (size_t)30));
+        finalize_tx_frame(0x06);
+      } else {
+        finalize_tx_frame(0x08);
+      }
+    } else {
+      finalize_tx_frame(0x08);
+    }
   } else if (del_file_name.length() > 0 && !spi_uploading_now) {
     String cmd = "M30 " + del_file_name;
     del_file_name = "";
@@ -374,11 +414,7 @@ static void handleStatus() {
     g.replace("\r\n", "\n");
     g.replace("\n", " | ");
     xSemaphoreTake(spi_mutex, portMAX_DELAY);
-    pending_gcode = g;
-    has_pending_gcode = true;
-    gcode_cmd_seq++;
-    gcode_retries = 3;
-    gcode_wait_frames = 0;
+    gcode_q_push(g);
     xSemaphoreGive(spi_mutex);
   }
   xSemaphoreTake(spi_mutex, portMAX_DELAY);

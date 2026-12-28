@@ -831,7 +831,7 @@ function parseCfgLine(line){
     const i=kv.indexOf('=');
     if(i>0) map[kv.slice(0,i)]=kv.slice(i+1).split(',');
   });
-  const sv=(id,v)=>{const el=$(id); if(el && v!==undefined && v!=='') el.value=v;};
+  const sv=(id,v)=>{const el=$(id); if(el && v!==undefined && v!=='' && document.activeElement!==el) el.value=v;};
   if(s.startsWith('CFG1|')){
     if(map.m92&&map.m92.length>=5){
       sv('cM92X',map.m92[0]);sv('cM92Y',map.m92[1]);sv('cM92Z',map.m92[2]);
@@ -893,7 +893,7 @@ async function syncWifiInfo(manual=false){
 function syncAllCfg(manual=false){
   setSyncBadge('读取主板参数中...', false);
   sendG('TL_CFG 1');
-  setTimeout(()=>sendG('TL_CFG 2'), 450);
+  setTimeout(()=>sendG('TL_CFG 2'), 150);
   syncWifiInfo(manual);
 }
 function applyRetractCfg(save=true){
@@ -962,9 +962,10 @@ function applyPidCfg(save=true){
 }
 function applyAllCfg(){
   applyAxisCfg(false);
-  setTimeout(()=>applyPlannerCfg(false), 500);
-  setTimeout(()=>applyOffsetCfg(false), 1000);
-  setTimeout(()=>applyPidCfg(true), 1500);
+  applyPlannerCfg(false);
+  applyOffsetCfg(false);
+  applyPidCfg(false);
+  applyRetractCfg(true);
 }
 async function saveWifi(){
   const s=$('wSsid').value.trim(), p=$('wPass').value;
@@ -1411,11 +1412,18 @@ async function poll(){
       const e0=parseFloat(a[24])||395, e1=parseFloat(a[25])||395;
       $('e0Cur').textContent=e0.toFixed(2);
       $('e1Cur').textContent=e1.toFixed(2);
-      if(!eInit){
-        $('e0In').value=e0.toFixed(2);$('e1In').value=e1.toFixed(2);
-        $('cM92E0').value=e0.toFixed(2);$('cM92E1').value=e1.toFixed(2);
-        eInit=true;
+      const e0s=e0.toFixed(2), e1s=e1.toFixed(2);
+      if(!eInit || window._lastE0!==e0s){
+        window._lastE0=e0s;
+        if(document.activeElement!==$('e0In')) $('e0In').value=e0s;
+        if(document.activeElement!==$('cM92E0')) $('cM92E0').value=e0s;
       }
+      if(!eInit || window._lastE1!==e1s){
+        window._lastE1=e1s;
+        if(document.activeElement!==$('e1In')) $('e1In').value=e1s;
+        if(document.activeElement!==$('cM92E1')) $('cM92E1').value=e1s;
+      }
+      eInit=true;
       hist.t0.push(t0c);hist.t1.push(t1c);hist.bd.push(bdc);
       if(hist.t0.length>MAXP){hist.t0.shift();hist.t1.shift();hist.bd.shift();}
       drawChart();
@@ -1426,6 +1434,10 @@ async function poll(){
 }
 addLog('KaliOS Web Console 就绪');
 poll();pollConsole();setInterval(()=>{poll();pollConsole();},1200);
+setInterval(()=>{
+  const v=$('v-cfg');
+  if(v && v.classList.contains('show') && !v.contains(document.activeElement)) syncAllCfg(false);
+}, 6000);
 </script>
 </body>
 </html>

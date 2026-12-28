@@ -35,6 +35,7 @@ extern void handle_tjc_line(char *line);
 extern void tjc_send(const char *s);
 extern bool tjc_is_quiet();
 extern void tjc_diag_run(const char *arg, char *out, size_t out_sz);
+extern void tjc_mark_settings_dirty();
 
 #define WIFI_BUFFER_SIZE      1024
 #define WIFI_MSG_LENGTH       (WIFI_BUFFER_SIZE - 4)
@@ -353,8 +354,9 @@ static void handle_rx_packet() {
       wifi_queue_reply(rbuf);
     } else if (strncmp(cmd, "M500", 4) == 0) {
       ExtUI::injectCommands(F("M500"));
+      tjc_mark_settings_dirty();
       wifi_queue_reply("echo:Settings Stored (EEPROM M500 OK)");
-    } else if (strncmp(cmd, "M92", 3) == 0 || strncmp(cmd, "M1021", 5) == 0 || strncmp(cmd, "M103", 4) == 0 || strncmp(cmd, "TL_", 3) == 0) {
+    } else if (!strchr(cmd, '|') && (strncmp(cmd, "M92", 3) == 0 || strncmp(cmd, "M1021", 5) == 0 || strncmp(cmd, "M103", 4) == 0 || strncmp(cmd, "TL_", 3) == 0)) {
       handle_tjc_line(cmd);
       snprintf(rbuf, sizeof(rbuf), "ok (%.220s)", cmd);
       wifi_queue_reply(rbuf);
@@ -372,6 +374,12 @@ static void handle_rx_packet() {
       }
       multi_buf[out] = '\0';
       ExtUI::injectCommands(multi_buf);
+      if (strstr(cmd, "M92") || strstr(cmd, "M206") || strstr(cmd, "M207") || strstr(cmd, "M208") ||
+          strstr(cmd, "M209") || strstr(cmd, "M218") || strstr(cmd, "M290") || strstr(cmd, "M500") ||
+          strstr(cmd, "M501") || strstr(cmd, "M502") || strstr(cmd, "M666") ||
+          strstr(cmd, "T0") || strstr(cmd, "T1")) {
+        tjc_mark_settings_dirty();
+      }
       snprintf(rbuf, sizeof(rbuf), "ok (%.220s)", cmd);
       wifi_queue_reply(rbuf);
     }

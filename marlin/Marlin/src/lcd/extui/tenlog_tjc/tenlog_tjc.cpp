@@ -423,6 +423,12 @@ void tjc_diag_run(const char *arg, char *out, size_t out_sz) {
   out[pos] = '\0';
 }
 
+static millis_t settings_dirty_ms = 0;
+
+void tjc_mark_settings_dirty() {
+  settings_dirty_ms = millis() + 350;
+}
+
 static void tjc_push_settings() {
   char cmd[96];
   tjc_send("sleep=0");
@@ -452,11 +458,19 @@ static void tjc_push_settings() {
     snprintf(cmd, sizeof(cmd), "retract.xRecAdd.val=%ld", (long)lroundf(fwretract.settings.retract_recover_extra * 100.0f)); tjc_send(cmd);
     snprintf(cmd, sizeof(cmd), "retract.nRecSpd.val=%ld", (long)lroundf(fwretract.settings.retract_recover_feedrate_mm_s)); tjc_send(cmd);
     #if ENABLED(FWRETRACT_AUTORETRACT)
-      snprintf(cmd, sizeof(cmd), "retract.tAuto.txt=\"%s\"", fwretract.autoretract_enabled ? "ON" : "OFF"); tjc_send(cmd);
-      snprintf(cmd, sizeof(cmd), "retract.vAuto.val=%d", fwretract.autoretract_enabled ? 1 : 0); tjc_send(cmd);
+      const bool auto_on = fwretract.autoretract_enabled;
+      snprintf(cmd, sizeof(cmd), "retract.tAuto.txt=\"%s\"", auto_on ? "ON" : "OFF"); tjc_send(cmd);
+      snprintf(cmd, sizeof(cmd), "retract.vAuto.val=%d", auto_on ? 1 : 0); tjc_send(cmd);
+      snprintf(cmd, sizeof(cmd), "retract.mAOn.picc=%d", auto_on ? 19 : 8); tjc_send(cmd);
+      snprintf(cmd, sizeof(cmd), "retract.mAOff.picc=%d", auto_on ? 8 : 19); tjc_send(cmd);
     #endif
   #endif
-  snprintf(cmd, sizeof(cmd), "move.vTool.val=%d", (ExtUI::getActiveTool() == ExtUI::E1) ? 1 : 0); tjc_send(cmd);
+  const uint8_t cur_t = (ExtUI::getActiveTool() == ExtUI::E1) ? 1 : 0;
+  snprintf(cmd, sizeof(cmd), "move.vTool.val=%d", cur_t); tjc_send(cmd);
+  snprintf(cmd, sizeof(cmd), "move.mT0.picc=%d", cur_t == 0 ? 15 : 4); tjc_send(cmd);
+  snprintf(cmd, sizeof(cmd), "move.mT1.picc=%d", cur_t == 1 ? 15 : 4); tjc_send(cmd);
+  snprintf(cmd, sizeof(cmd), "retract.mRT0.picc=%d", cur_t == 0 ? 19 : 8); tjc_send(cmd);
+  snprintf(cmd, sizeof(cmd), "retract.mRT1.picc=%d", cur_t == 1 ? 19 : 8); tjc_send(cmd);
 }
 
 static void tjc_push_files(uint16_t page) {
@@ -556,8 +570,46 @@ static void tjc_push_status() {
       snprintf(cmd, sizeof(cmd), "settings.tIP.txt=\"%s\"", ip); tjc_send(cmd);
       snprintf(cmd, sizeof(cmd), "wifi.tIP.txt=\"%s\"", ip); tjc_send(cmd);
       break;
+    case 5: {
+      snprintf(cmd, sizeof(cmd), "settings.xEs.val=%ld",  (long)lroundf(ExtUI::getAxisSteps_per_mm(ExtUI::E0) * 100.0f)); tjc_send(cmd);
+      snprintf(cmd, sizeof(cmd), "settings.xE1s.val=%ld", (long)lroundf(ExtUI::getAxisSteps_per_mm(ExtUI::E1) * 100.0f)); tjc_send(cmd);
+      #if ENABLED(DUAL_X_CARRIAGE)
+        char b0[16], b1[16], b2[16];
+        fmt_fixed(b0, sizeof(b0), ExtUI::getNozzleOffset_mm(ExtUI::X, ExtUI::E1), 2);
+        fmt_fixed(b1, sizeof(b1), ExtUI::getNozzleOffset_mm(ExtUI::Y, ExtUI::E1), 2);
+        fmt_fixed(b2, sizeof(b2), ExtUI::getNozzleOffset_mm(ExtUI::Z, ExtUI::E1), 2);
+        snprintf(cmd, sizeof(cmd), "calib.tX2.txt=\"%s\"", b0); tjc_send(cmd);
+        snprintf(cmd, sizeof(cmd), "calib.tY2.txt=\"%s\"", b1); tjc_send(cmd);
+        snprintf(cmd, sizeof(cmd), "calib.tZ2.txt=\"%s\"", b2); tjc_send(cmd);
+        snprintf(cmd, sizeof(cmd), "settings.tX2.txt=\"%s\"", b0); tjc_send(cmd);
+        snprintf(cmd, sizeof(cmd), "settings.tY2.txt=\"%s\"", b1); tjc_send(cmd);
+      #endif
+      char bb[16];
+      fmt_fixed(bb, sizeof(bb), babystep_total, 2, true);
+      snprintf(cmd, sizeof(cmd), "calib.tBaby.txt=\"%s\"", bb); tjc_send(cmd);
+      break;
+    }
+    case 6:
+      #if ENABLED(FWRETRACT)
+        snprintf(cmd, sizeof(cmd), "retract.xRetLen.val=%ld", (long)lroundf(fwretract.settings.retract_length * 100.0f)); tjc_send(cmd);
+        snprintf(cmd, sizeof(cmd), "retract.nRetSpd.val=%ld", (long)lroundf(fwretract.settings.retract_feedrate_mm_s)); tjc_send(cmd);
+        snprintf(cmd, sizeof(cmd), "retract.xRetZ.val=%ld",   (long)lroundf(fwretract.settings.retract_zraise * 100.0f)); tjc_send(cmd);
+        snprintf(cmd, sizeof(cmd), "retract.xRecAdd.val=%ld", (long)lroundf(fwretract.settings.retract_recover_extra * 100.0f)); tjc_send(cmd);
+        snprintf(cmd, sizeof(cmd), "retract.nRecSpd.val=%ld", (long)lroundf(fwretract.settings.retract_recover_feedrate_mm_s)); tjc_send(cmd);
+        #if ENABLED(FWRETRACT_AUTORETRACT)
+          snprintf(cmd, sizeof(cmd), "retract.tAuto.txt=\"%s\"", fwretract.autoretract_enabled ? "ON" : "OFF"); tjc_send(cmd);
+          snprintf(cmd, sizeof(cmd), "retract.vAuto.val=%d", fwretract.autoretract_enabled ? 1 : 0); tjc_send(cmd);
+          snprintf(cmd, sizeof(cmd), "retract.mAOn.picc=%d", fwretract.autoretract_enabled ? 19 : 8); tjc_send(cmd);
+          snprintf(cmd, sizeof(cmd), "retract.mAOff.picc=%d", fwretract.autoretract_enabled ? 8 : 19); tjc_send(cmd);
+        #endif
+      #endif
+      snprintf(cmd, sizeof(cmd), "move.mT0.picc=%d", cur_tool == 0 ? 15 : 4); tjc_send(cmd);
+      snprintf(cmd, sizeof(cmd), "move.mT1.picc=%d", cur_tool == 1 ? 15 : 4); tjc_send(cmd);
+      snprintf(cmd, sizeof(cmd), "retract.mRT0.picc=%d", cur_tool == 0 ? 19 : 8); tjc_send(cmd);
+      snprintf(cmd, sizeof(cmd), "retract.mRT1.picc=%d", cur_tool == 1 ? 19 : 8); tjc_send(cmd);
+      break;
   }
-  push_group = (push_group + 1) % 5;
+  push_group = (push_group + 1) % 7;
 }
 
 static bool is_cmd(const char *line, const char *op) {
@@ -823,6 +875,10 @@ namespace ExtUI {
         tjc_push_settings();
         settings_pushed = true;
       }
+      if (settings_dirty_ms && ELAPSED(now, settings_dirty_ms)) {
+        settings_dirty_ms = 0;
+        tjc_push_settings();
+      }
       if (now - last_status_ms >= 500) {
         last_status_ms = now;
         tjc_push_status();
@@ -845,12 +901,12 @@ namespace ExtUI {
   void onHomingStart() {}
   void onHomingDone() {}
   void onPrintDone() { if (!tjc_quiet) tjc_send("page main"); }
-  void onFactoryReset() { if (!tjc_quiet) tjc_push_settings(); }
+  void onFactoryReset() { tjc_mark_settings_dirty(); }
   void onStoreSettings(char *buff) { (void)buff; }
   void onLoadSettings(const char *buff) { (void)buff; }
-  void onPostprocessSettings() { if (!tjc_quiet) tjc_push_settings(); }
-  void onSettingsStored(const bool success) { (void)success; }
-  void onSettingsLoaded(const bool success) { (void)success; }
+  void onPostprocessSettings() { tjc_mark_settings_dirty(); }
+  void onSettingsStored(const bool success) { if (success) tjc_mark_settings_dirty(); }
+  void onSettingsLoaded(const bool success) { if (success) tjc_mark_settings_dirty(); }
 }
 
 #endif // EXTENSIBLE_UI
