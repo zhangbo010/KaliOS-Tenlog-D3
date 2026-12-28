@@ -265,13 +265,13 @@ static void spi_slave_task(void *arg) {
 
 static void handleRoot() {
   server.sendHeader("Content-Encoding", "gzip");
-  server.sendHeader("Cache-Control", "no-cache");
+  server.sendHeader("Cache-Control", "no-cache, no-store, must-revalidate");
   server.send_P(200, "text/html; charset=utf-8", (const char *)MAINSAIL_HTML_GZ, MAINSAIL_HTML_GZ_LEN);
 }
 
 static void handleSlicerJs() {
   server.sendHeader("Content-Encoding", "gzip");
-  server.sendHeader("Cache-Control", "public, max-age=3600");
+  server.sendHeader("Cache-Control", "no-cache, no-store, must-revalidate");
   server.send_P(200, "application/javascript; charset=utf-8", (const char *)SLICER_JS_GZ, SLICER_JS_GZ_LEN);
 }
 
